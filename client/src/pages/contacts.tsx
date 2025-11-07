@@ -3,7 +3,6 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { EmergencyContact, InsertEmergencyContact } from "@shared/schema";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -12,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertEmergencyContactSchema } from "@shared/schema";
-import { UserPlus, Phone, Mail, Trash2, Edit, Users, AlertCircle, Loader2 } from "lucide-react";
+import { UserPlus, Phone, Mail, Trash2, Edit, Users, AlertCircle, Loader2, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -107,7 +106,7 @@ export default function Contacts() {
   const getPriorityBadge = (priority: string) => {
     switch (priority) {
       case "high":
-        return <Badge variant="destructive" className="text-xs">높음 / High</Badge>;
+        return <Badge className="bg-red-500 text-xs text-white">높음 / High</Badge>;
       case "low":
         return <Badge variant="secondary" className="text-xs">낮음 / Low</Badge>;
       default:
@@ -116,194 +115,196 @@ export default function Contacts() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto max-w-md px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Users className="h-7 w-7 text-primary" />
-              <div>
-                <h1 className="text-2xl font-bold">긴급 연락처</h1>
-                <p className="text-sm text-muted-foreground">Emergency Contacts</p>
-              </div>
+    <div className="min-h-screen pb-20">
+      <header className="bg-white/95 px-5 py-6 shadow-md">
+        <div className="container mx-auto flex max-w-6xl items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Shield className="h-7 w-7 text-[#667eea]" />
+            <div>
+              <h1 className="text-2xl font-bold text-[#667eea]">긴급 연락처</h1>
+              <p className="text-sm text-gray-600">Emergency Contacts</p>
             </div>
-            <Dialog open={isAddDialogOpen || editingContact !== null} onOpenChange={(open) => {
-              if (!open) {
-                setIsAddDialogOpen(false);
-                setEditingContact(null);
-                form.reset();
-              }
-            }}>
-              <DialogTrigger asChild>
-                <Button
-                  onClick={() => setIsAddDialogOpen(true)}
-                  className="gap-2"
-                  data-testid="button-add-contact"
-                >
-                  <UserPlus className="h-4 w-4" />
-                  <span className="hidden sm:inline">추가 / Add</span>
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-md">
-                <DialogHeader>
-                  <DialogTitle>
-                    {editingContact ? "연락처 수정 / Edit Contact" : "연락처 추가 / Add Contact"}
-                  </DialogTitle>
-                </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>이름 / Name *</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="홍길동"
-                              {...field}
-                              data-testid="input-contact-name"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="phone"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>전화번호 / Phone *</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="010-1234-5678"
-                              type="tel"
-                              {...field}
-                              data-testid="input-contact-phone"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>이메일 / Email</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="example@email.com"
-                              type="email"
-                              {...field}
-                              data-testid="input-contact-email"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="relationship"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>관계 / Relationship</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="가족, 친구, 동료 / Family, Friend, Colleague"
-                              {...field}
-                              data-testid="input-contact-relationship"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="priority"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>우선순위 / Priority</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger data-testid="select-contact-priority">
-                                <SelectValue placeholder="선택하세요 / Select" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="high">높음 / High</SelectItem>
-                              <SelectItem value="normal">보통 / Normal</SelectItem>
-                              <SelectItem value="low">낮음 / Low</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <DialogFooter>
-                      <Button
-                        type="submit"
-                        className="w-full"
-                        disabled={createMutation.isPending || updateMutation.isPending}
-                        data-testid="button-submit-contact"
-                      >
-                        {(createMutation.isPending || updateMutation.isPending) && (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        )}
-                        {editingContact ? "수정 / Update" : "추가 / Add"}
-                      </Button>
-                    </DialogFooter>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
           </div>
+          <Dialog open={isAddDialogOpen || editingContact !== null} onOpenChange={(open) => {
+            if (!open) {
+              setIsAddDialogOpen(false);
+              setEditingContact(null);
+              form.reset();
+            }
+          }}>
+            <DialogTrigger asChild>
+              <Button
+                onClick={() => setIsAddDialogOpen(true)}
+                className="gap-2 bg-[#667eea] hover:bg-[#5568d3]"
+                data-testid="button-add-contact"
+              >
+                <UserPlus className="h-4 w-4" />
+                <span>추가 / Add</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md bg-white">
+              <DialogHeader>
+                <DialogTitle className="text-[#667eea]">
+                  {editingContact ? "연락처 수정 / Edit Contact" : "연락처 추가 / Add Contact"}
+                </DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>이름 / Name *</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="홍길동"
+                            {...field}
+                            data-testid="input-contact-name"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="phone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>전화번호 / Phone *</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="010-1234-5678"
+                            type="tel"
+                            {...field}
+                            data-testid="input-contact-phone"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>이메일 / Email</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="example@email.com"
+                            type="email"
+                            {...field}
+                            data-testid="input-contact-email"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="relationship"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>관계 / Relationship</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="가족, 친구, 동료 / Family, Friend, Colleague"
+                            {...field}
+                            data-testid="input-contact-relationship"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="priority"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>우선순위 / Priority</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger data-testid="select-contact-priority">
+                              <SelectValue placeholder="선택하세요 / Select" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="high">높음 / High</SelectItem>
+                            <SelectItem value="normal">보통 / Normal</SelectItem>
+                            <SelectItem value="low">낮음 / Low</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <DialogFooter>
+                    <Button
+                      type="submit"
+                      className="w-full bg-[#667eea] hover:bg-[#5568d3]"
+                      disabled={createMutation.isPending || updateMutation.isPending}
+                      data-testid="button-submit-contact"
+                    >
+                      {(createMutation.isPending || updateMutation.isPending) && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      {editingContact ? "수정 / Update" : "추가 / Add"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
         </div>
       </header>
 
-      <main className="container mx-auto max-w-md px-4 py-6">
+      <main className="container mx-auto max-w-6xl px-4 py-6">
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <Loader2 className="h-8 w-8 animate-spin text-[#667eea]" />
           </div>
         ) : !contacts || contacts.length === 0 ? (
-          <Card className="p-12 text-center">
-            <AlertCircle className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-            <h3 className="mb-2 text-lg font-semibold">연락처 없음 / No Contacts</h3>
-            <p className="mb-6 text-sm text-muted-foreground">
+          <div className="rounded-2xl bg-white p-12 text-center shadow-lg">
+            <AlertCircle className="mx-auto mb-4 h-12 w-12 text-gray-400" />
+            <h3 className="mb-2 text-lg font-semibold text-[#667eea]">연락처 없음 / No Contacts</h3>
+            <p className="mb-6 text-sm text-gray-600">
               긴급 상황에 연락할 사람을 추가하세요
               <br />
               Add people to contact in emergencies
             </p>
-            <Button onClick={() => setIsAddDialogOpen(true)} data-testid="button-add-first-contact">
+            <Button 
+              onClick={() => setIsAddDialogOpen(true)} 
+              className="bg-[#667eea] hover:bg-[#5568d3]"
+              data-testid="button-add-first-contact"
+            >
               <UserPlus className="mr-2 h-4 w-4" />
               첫 연락처 추가 / Add First Contact
             </Button>
-          </Card>
+          </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {contacts.map((contact) => (
-              <Card
+              <div
                 key={contact.id}
-                className="group p-4 transition-all hover-elevate"
+                className="rounded-2xl bg-white p-6 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
                 data-testid={`card-contact-${contact.id}`}
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 space-y-2">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold" data-testid={`text-contact-name-${contact.id}`}>
+                      <h3 className="text-lg font-semibold text-[#667eea]" data-testid={`text-contact-name-${contact.id}`}>
                         {contact.name}
                       </h3>
                       {getPriorityBadge(contact.priority)}
                     </div>
-                    <div className="space-y-1 text-sm text-muted-foreground">
+                    <div className="space-y-1 text-sm text-gray-600">
                       <div className="flex items-center gap-2">
                         <Phone className="h-4 w-4" />
                         <span data-testid={`text-contact-phone-${contact.id}`}>{contact.phone}</span>
@@ -341,7 +342,7 @@ export default function Contacts() {
                     </Button>
                   </div>
                 </div>
-              </Card>
+              </div>
             ))}
           </div>
         )}

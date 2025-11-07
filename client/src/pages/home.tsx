@@ -222,20 +222,149 @@ export default function Home() {
   const hasContacts = contacts && contacts.length > 0;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto max-w-md px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Shield className="h-8 w-8 text-primary" />
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight">KeepMe</h1>
-                <p className="text-sm text-muted-foreground">나를 지켜주는 앱</p>
+    <div className="min-h-screen">
+      <header className="bg-white/95 px-5 py-8 text-center shadow-md">
+        <div className="container mx-auto max-w-6xl">
+          <div className="mb-4 flex items-center justify-center gap-2">
+            <Shield className="h-10 w-10 text-[#667eea]" />
+            <h1 className="text-4xl font-bold text-[#667eea]">KeepMe</h1>
+          </div>
+          <p className="text-lg text-gray-600">나를 지켜주는 비상 연락 앱</p>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl px-5 py-10 pb-24">
+        {!hasContacts && (
+          <div className="mb-6 rounded-2xl bg-white p-6 shadow-lg">
+            <div className="flex gap-3">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-warning" />
+              <div className="space-y-1">
+                <p className="font-semibold text-warning-foreground">연락처를 추가하세요 / Add Contacts</p>
+                <p className="text-sm text-gray-600">
+                  긴급 상황에 연락할 사람을 추가해야 합니다 / You need to add emergency contacts first
+                </p>
               </div>
             </div>
+          </div>
+        )}
+
+        {countdown !== null && (
+          <div className="mb-8 rounded-2xl bg-white p-8 text-center shadow-xl">
+            <div className="mb-4 text-6xl font-bold text-[#f5576c]">{countdown}</div>
+            <p className="mb-4 text-lg font-semibold text-gray-700">
+              긴급 연락 전송 중... / Sending Emergency Alert...
+            </p>
             <Button
-              variant={isStealthMode ? "default" : "outline"}
-              size="sm"
+              variant="outline"
+              onClick={cancelCountdown}
+              className="w-full"
+              data-testid="button-cancel-emergency"
+            >
+              취소 / Cancel
+            </Button>
+          </div>
+        )}
+
+        <div className="mb-10 rounded-2xl bg-white p-10 text-center shadow-xl">
+          <h2 className="mb-4 text-3xl font-bold text-[#667eea]">환영합니다!</h2>
+          <p className="mb-8 text-lg text-gray-600">
+            KeepMe는 위급 상황에서 당신을 지켜줍니다
+          </p>
+
+          <button
+            onClick={startEmergencyCountdown}
+            disabled={countdown !== null || isEmergencyActive || !hasContacts}
+            style={{
+              background: isStealthMode 
+                ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                : 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+              boxShadow: '0 5px 20px rgba(245, 87, 108, 0.4)'
+            }}
+            className={cn(
+              "rounded-full border-none px-12 py-5 text-2xl font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0",
+              isEmergencyActive && "animate-pulse"
+            )}
+            data-testid="button-emergency"
+          >
+            {isEmergencyActive ? (
+              <span className="flex items-center gap-3">
+                <Loader2 className="h-8 w-8 animate-spin" />
+                <span>전송 중... / Sending...</span>
+              </span>
+            ) : (
+              <span className="flex items-center gap-3">
+                <Phone className="h-8 w-8" />
+                <span>{isStealthMode ? "도움 요청 / Request Help" : "비상 연락하기"}</span>
+              </span>
+            )}
+          </button>
+
+          {location && (
+            <div className="mt-6 rounded-xl border-2 border-green-200 bg-green-50 p-4">
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="h-5 w-5 text-green-600" />
+                <div className="flex-1 text-left">
+                  <p className="font-semibold text-green-900">위치 공유됨 / Location Shared</p>
+                  <p className="text-sm text-green-700">
+                    {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-3">
+          <div 
+            className="rounded-2xl bg-white p-8 text-center shadow-lg transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
+          >
+            <button
+              onClick={toggleVoiceActivation}
+              className="w-full space-y-4"
+              disabled={!hasContacts}
+              data-testid="button-voice-toggle"
+            >
+              <div className={cn(
+                "mx-auto flex h-16 w-16 items-center justify-center rounded-full transition-colors",
+                isListening ? "bg-[#667eea] text-white" : "bg-gray-100"
+              )}>
+                {isListening ? (
+                  <Mic className="h-8 w-8 animate-pulse" />
+                ) : (
+                  <Volume2 className="h-8 w-8 text-gray-600" />
+                )}
+              </div>
+              <div>
+                <h3 className="mb-2 text-xl font-bold text-[#667eea]">음성 활성화</h3>
+                <p className="leading-relaxed text-gray-600">
+                  {isListening ? "듣는 중..." : "손을 못 쓸 때 목소리로 활성화"}
+                </p>
+              </div>
+              {isListening && (
+                <Badge variant="default" className="mt-2 bg-[#667eea]">활성화됨 / Active</Badge>
+              )}
+            </button>
+          </div>
+
+          <div className="rounded-2xl bg-white p-8 text-center shadow-lg transition-all duration-300 hover:-translate-y-2 hover:shadow-xl">
+            <div className="space-y-4">
+              <div className={cn(
+                "mx-auto flex h-16 w-16 items-center justify-center rounded-full transition-colors",
+                location ? "bg-green-500 text-white" : "bg-gray-100"
+              )}>
+                <MapPin className={cn("h-8 w-8", location ? "text-white" : "text-gray-600")} />
+              </div>
+              <div>
+                <h3 className="mb-2 text-xl font-bold text-[#667eea]">위치 공유</h3>
+                <p className="leading-relaxed text-gray-600">
+                  {location ? "위치 활성화됨" : "실시간으로 내 위치 전송"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-white p-8 text-center shadow-lg transition-all duration-300 hover:-translate-y-2 hover:shadow-xl">
+            <button
               onClick={() => {
                 setIsStealthMode(!isStealthMode);
                 toast({
@@ -245,195 +374,29 @@ export default function Home() {
                     : "조용히 도움을 요청할 수 있습니다 / Silent emergency alerts enabled",
                 });
               }}
-              className="gap-2"
+              className="w-full space-y-4"
               data-testid="button-stealth-toggle"
             >
-              {isStealthMode ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-              <span className="hidden sm:inline">{isStealthMode ? "은밀" : "일반"}</span>
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto max-w-md px-4 py-8">
-        {!hasContacts && (
-          <Card className="mb-6 border-warning bg-warning/5 p-4">
-            <div className="flex gap-3">
-              <AlertTriangle className="h-5 w-5 shrink-0 text-warning" />
-              <div className="space-y-1">
-                <p className="font-semibold text-warning-foreground">연락처를 추가하세요 / Add Contacts</p>
-                <p className="text-sm text-muted-foreground">
-                  긴급 상황에 연락할 사람을 추가해야 합니다 / You need to add emergency contacts first
-                </p>
-              </div>
-            </div>
-          </Card>
-        )}
-
-        {countdown !== null && (
-          <Card className="mb-8 border-emergency bg-emergency/5 p-6">
-            <div className="text-center">
-              <div className="mb-4 text-6xl font-bold text-emergency">{countdown}</div>
-              <p className="mb-4 text-lg font-semibold">
-                긴급 연락 전송 중... / Sending Emergency Alert...
-              </p>
-              <Button
-                variant="outline"
-                onClick={cancelCountdown}
-                className="w-full"
-                data-testid="button-cancel-emergency"
-              >
-                취소 / Cancel
-              </Button>
-            </div>
-          </Card>
-        )}
-
-        <div className="mb-12 space-y-6">
-          <div className="text-center">
-            <h2 className="mb-2 text-3xl font-bold">환영합니다!</h2>
-            <p className="text-muted-foreground">
-              KeepMe는 위급 상황에서 당신을 지켜줍니다
-            </p>
-          </div>
-
-          <div className="relative">
-            <Button
-              onClick={startEmergencyCountdown}
-              disabled={countdown !== null || isEmergencyActive || !hasContacts}
-              className={cn(
-                "group relative h-32 w-full text-2xl font-bold shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl active:scale-[0.98]",
-                isStealthMode 
-                  ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                  : "bg-emergency text-emergency-foreground hover:bg-emergency/90",
-                isEmergencyActive && "animate-pulse"
-              )}
-              data-testid="button-emergency"
-            >
-              {isEmergencyActive ? (
-                <div className="flex items-center gap-3">
-                  <Loader2 className="h-8 w-8 animate-spin" />
-                  <span>전송 중... / Sending...</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-3">
-                  <Phone className="h-8 w-8" />
-                  <span>{isStealthMode ? "도움 요청 / Request Help" : "비상 연락하기"}</span>
-                </div>
-              )}
-            </Button>
-            {!isStealthMode && !countdown && !isEmergencyActive && hasContacts && (
-              <div className="absolute -inset-1 -z-10 animate-pulse rounded-lg bg-emergency/20 blur-xl" />
-            )}
-          </div>
-
-          {location && (
-            <Card className="border-success bg-success/5 p-4">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="h-5 w-5 text-success" />
-                <div className="flex-1">
-                  <p className="font-semibold">위치 공유됨 / Location Shared</p>
-                  <p className="text-sm text-muted-foreground">
-                    {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
-                  </p>
-                </div>
-              </div>
-            </Card>
-          )}
-        </div>
-
-        <div className="mb-8 grid gap-4 sm:grid-cols-3">
-          <Card className="group p-6 text-center transition-all hover-elevate">
-            <button
-              onClick={toggleVoiceActivation}
-              className="w-full space-y-3"
-              disabled={!hasContacts}
-              data-testid="button-voice-toggle"
-            >
               <div className={cn(
-                "mx-auto flex h-12 w-12 items-center justify-center rounded-full transition-colors",
-                isListening ? "bg-primary text-primary-foreground" : "bg-muted"
+                "mx-auto flex h-16 w-16 items-center justify-center rounded-full transition-colors",
+                isStealthMode ? "bg-[#667eea] text-white" : "bg-gray-100"
               )}>
-                {isListening ? (
-                  <Mic className="h-6 w-6 animate-pulse" />
-                ) : (
-                  <Volume2 className="h-6 w-6" />
-                )}
+                <VolumeX className={cn("h-8 w-8", isStealthMode ? "text-white" : "text-gray-600")} />
               </div>
               <div>
-                <h3 className="font-semibold">음성 활성화</h3>
-                <p className="text-sm text-muted-foreground">
-                  {isListening ? "듣는 중..." : "손을 못 쓸 때"}
+                <h3 className="mb-2 text-xl font-bold text-[#667eea]">은밀 모드</h3>
+                <p className="leading-relaxed text-gray-600">
+                  {isStealthMode ? "활성화됨" : "조용히 도움 요청"}
                 </p>
               </div>
-              {isListening && (
-                <Badge variant="default" className="mt-2">활성화됨 / Active</Badge>
-              )}
-              {isListening && voiceTranscript && (
-                <p className="mt-2 text-xs text-muted-foreground">"{voiceTranscript}"</p>
-              )}
             </button>
-          </Card>
-
-          <Card className="p-6 text-center transition-all hover-elevate">
-            <div className="space-y-3">
-              <div className={cn(
-                "mx-auto flex h-12 w-12 items-center justify-center rounded-full transition-colors",
-                location ? "bg-success text-success-foreground" : "bg-muted"
-              )}>
-                <MapPin className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="font-semibold">위치 공유</h3>
-                <p className="text-sm text-muted-foreground">
-                  {location ? "위치 활성화됨" : "실시간 내 위치"}
-                </p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6 text-center transition-all hover-elevate">
-            <div className="space-y-3">
-              <div className={cn(
-                "mx-auto flex h-12 w-12 items-center justify-center rounded-full transition-colors",
-                isStealthMode ? "bg-primary text-primary-foreground" : "bg-muted"
-              )}>
-                <VolumeX className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="font-semibold">은밀 모드</h3>
-                <p className="text-sm text-muted-foreground">
-                  {isStealthMode ? "활성화됨" : "조용히 요청"}
-                </p>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        <Card className="border-primary/20 bg-primary/5 p-6">
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">사용 방법 / How to Use</h3>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li className="flex gap-2">
-                <span>1.</span>
-                <span>긴급 연락처를 추가하세요 / Add emergency contacts</span>
-              </li>
-              <li className="flex gap-2">
-                <span>2.</span>
-                <span>위급 시 빨간 버튼을 누르세요 / Press the red button in emergencies</span>
-              </li>
-              <li className="flex gap-2">
-                <span>3.</span>
-                <span>3초 안에 취소할 수 있습니다 / You have 3 seconds to cancel</span>
-              </li>
-              <li className="flex gap-2">
-                <span>4.</span>
-                <span>은밀 모드로 조용히 도움을 요청하세요 / Use stealth mode for silent alerts</span>
-              </li>
-            </ul>
           </div>
-        </Card>
+        </div>
       </main>
+
+      <footer className="fixed bottom-0 left-0 right-0 bg-white/95 py-5 text-center text-gray-600 shadow-[0_-2px_10px_rgba(0,0,0,0.1)]">
+        <p>© 2025 KeepMe - Always Keeping You Safe</p>
+      </footer>
     </div>
   );
 }
