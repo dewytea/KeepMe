@@ -68,6 +68,18 @@
 
   --destructive-foreground: 0 4% 98%;
 
+  --emergency: 0 84% 50%;
+
+  --emergency-foreground: 0 4% 98%;
+
+  --success: 142 76% 42%;
+
+  --success-foreground: 142 4% 98%;
+
+  --warning: 38 92% 50%;
+
+  --warning-foreground: 38 4% 10%;
+
   --input: 210 6% 72%;
   --ring: 214 95% 42%;
   --chart-1: 214 95% 36%;
@@ -76,7 +88,7 @@
   --chart-4: 280 85% 42%;
   --chart-5: 24 92% 48%;
 
-  --font-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-sans: Inter, 'Noto Sans KR', system-ui, -apple-system, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Menlo, monospace;
   --radius: .5rem; /* 8px */
@@ -120,6 +132,10 @@
   /* Fallback for older browsers */
   --destructive-border: hsl(var(--destructive));
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+
+  /* Fallback for older browsers */
+  --emergency-border: hsl(var(--emergency));
+  --emergency-border: hsl(from hsl(var(--emergency)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
 }
 
 .dark {
@@ -185,6 +201,18 @@
   --destructive: 0 84% 48%;
 
   --destructive-foreground: 0 4% 98%;
+
+  --emergency: 0 84% 55%;
+
+  --emergency-foreground: 0 4% 98%;
+
+  --success: 142 76% 48%;
+
+  --success-foreground: 142 4% 98%;
+
+  --warning: 38 92% 55%;
+
+  --warning-foreground: 38 4% 10%;
 
   --input: 210 6% 32%;
   --ring: 214 95% 48%;

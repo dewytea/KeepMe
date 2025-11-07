@@ -1,0 +1,178 @@
+/* 전체 스타일 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Arial', sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+}
+
+.App {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 헤더 */
+.header {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 30px 20px;
+  text-align: center;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.header h1 {
+  font-size: 2.5em;
+  color: #667eea;
+  margin-bottom: 10px;
+}
+
+.header p {
+  color: #666;
+  font-size: 1.1em;
+}
+
+/* 메인 컨텐츠 */
+.main-content {
+  flex: 1;
+  padding: 40px 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* 환영 박스 */
+.welcome-box {
+  background: white;
+  padding: 40px;
+  border-radius: 20px;
+  text-align: center;
+  margin-bottom: 40px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+.welcome-box h2 {
+  color: #667eea;
+  font-size: 2em;
+  margin-bottom: 15px;
+}
+
+.welcome-box p {
+  color: #666;
+  font-size: 1.2em;
+  margin-bottom: 30px;
+}
+
+/* 비상 버튼 */
+.emergency-button {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  color: white;
+  border: none;
+  padding: 20px 50px;
+  font-size: 1.3em;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+  transition: all 0.3s ease;
+}
+
+.emergency-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(245, 87, 108, 0.6);
+}
+
+.emergency-button:active {
+  transform: translateY(0);
+}
+
+/* 기능 카드들 */
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 25px;
+  margin-top: 30px;
+}
+
+.feature-card {
+  background: white;
+  padding: 30px;
+  border-radius: 15px;
+  text-align: center;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  transition: all 0.3s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+.feature-card h3 {
+  color: #667eea;
+  font-size: 1.5em;
+  margin-bottom: 15px;
+}
+
+.feature-card p {
+  color: #666;
+  line-height: 1.6;
+}
+
+/* 푸터 */
+.footer {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 20px;
+  text-align: center;
+  color: #666;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+}
+
+/* 반응형 디자인 */
+@media (max-width: 768px) {
+  .header h1 {
+    font-size: 2em;
+  }
+  
+  .welcome-box {
+    padding: 25px;
+  }
+  
+  .features {
+    grid-template-columns: 1fr;
+  }
+}
+```
+
+---
+
+## **Step 6: 실행하기!**
+
+### **Run 버튼 클릭:**
+```
+1. 화면 위쪽의 녹색 "Run" 버튼 클릭
+2. 잠시 기다리면...
+3. 오른쪽에 KeepMe 앱이 나타나요! 🎉
+```
+
+---
+
+## **🎉 결과 확인!**
+
+이제 보이는 화면:
+```
+🛡️ KeepMe
+나를 지켜주는 비상 연락 앱
+
+환영합니다!
+KeepMe는 위급 상황에서 당신을 지켜줍니다.
+
+[🚨 비상 연락하기] 버튼
+
+그 아래 3개의 기능 카드:
+- 🎤 음성 활성화
+- 📍 위치 공유  
+- 🤫 은밀 모드

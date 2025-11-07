@@ -1,0 +1,179 @@
+# KeepMe - Emergency Safety App
+
+## 🛡️ Overview
+KeepMe is a bilingual (Korean/English) emergency safety application designed to protect users in critical situations. The app provides voice activation, real-time location sharing, and stealth mode for discreet emergency alerts.
+
+## ✨ Features
+
+### Core Functionality
+- **Emergency Alert System**: Large, prominent emergency button with 3-second countdown for accidental press prevention
+- **Voice Activation**: Hands-free emergency triggering using Web Speech API
+- **Real-time Location Sharing**: Browser Geolocation API integration for precise location tracking
+- **Stealth Mode**: Silent emergency alerts without obvious UI changes for sensitive situations
+- **Emergency Contact Management**: Full CRUD operations for managing emergency contacts with priority levels
+
+### User Experience
+- **Bilingual Interface**: Seamless Korean/English support throughout the app
+- **Dark Mode**: Full dark mode support with smooth transitions
+- **Mobile-First Design**: Optimized for mobile devices with responsive breakpoints
+- **Accessibility**: High contrast ratios, large touch targets, ARIA labels
+
+## 🏗️ Architecture
+
+### Frontend
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter for lightweight client-side routing
+- **Styling**: Tailwind CSS with Shadcn UI components
+- **State Management**: TanStack Query (React Query v5) for server state
+- **Form Handling**: React Hook Form with Zod validation
+- **Icons**: Lucide React
+
+### Backend
+- **Runtime**: Node.js with Express
+- **Storage**: In-memory storage (MemStorage) for rapid prototyping
+- **Validation**: Zod schemas for request validation
+- **Type Safety**: Shared TypeScript types between frontend and backend
+
+### Key Technologies
+- **Web Speech API**: Voice command recognition
+- **Geolocation API**: Real-time location tracking
+- **Service Worker**: For potential offline functionality (future enhancement)
+
+## 📁 Project Structure
+
+```
+├── client/
+│   ├── src/
+│   │   ├── pages/
+│   │   │   ├── home.tsx          # Main emergency page
+│   │   │   ├── contacts.tsx      # Contact management
+│   │   │   └── settings.tsx      # App settings
+│   │   ├── components/
+│   │   │   ├── ui/               # Shadcn UI components
+│   │   │   └── bottom-nav.tsx    # Navigation component
+│   │   ├── lib/
+│   │   │   └── queryClient.ts    # React Query configuration
+│   │   └── index.css             # Global styles & design tokens
+├── server/
+│   ├── routes.ts                 # API endpoint definitions
+│   └── storage.ts                # Data storage interface
+├── shared/
+│   └── schema.ts                 # Shared TypeScript types & Zod schemas
+└── design_guidelines.md          # Design system documentation
+```
+
+## 🎨 Design System
+
+### Colors
+- **Primary**: Safety blue (#2E7CF6) - trusted actions
+- **Emergency**: Alert red (#EF4444) - emergency actions
+- **Success**: Safe green (#16A34A) - confirmations
+- **Warning**: Caution yellow (#F59E0B) - warnings
+
+### Typography
+- **Font Family**: Inter (Latin), Noto Sans KR (Korean)
+- **Weights**: 400 (regular), 600 (semibold), 700 (bold)
+- **Scale**: Responsive sizing with mobile-first approach
+
+### Spacing
+- **System**: Tailwind's 4px base unit
+- **Touch Targets**: Minimum 44x44px, emergency button 128px height
+- **Container**: Max-width 28rem (448px) for optimal mobile experience
+
+## 🔌 API Endpoints
+
+### Contacts
+- `GET /api/contacts` - Retrieve all emergency contacts
+- `POST /api/contacts` - Create new emergency contact
+- `PUT /api/contacts/:id` - Update existing contact
+- `DELETE /api/contacts/:id` - Delete contact
+
+### Alerts (planned)
+- `POST /api/alerts` - Trigger emergency alert
+- `GET /api/alerts` - Retrieve alert history
+
+## 📊 Data Models
+
+### Emergency Contact
+```typescript
+{
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  relationship?: string;
+  priority: "high" | "normal" | "low";
+  createdAt: Date;
+}
+```
+
+### Emergency Alert
+```typescript
+{
+  id: string;
+  triggeredAt: Date;
+  latitude?: string;
+  longitude?: string;
+  locationName?: string;
+  alertType: string;
+  isStealth: boolean;
+  contactIds?: string[];
+  notes?: string;
+}
+```
+
+## 🚀 Development
+
+### Running the App
+```bash
+npm run dev
+```
+The app runs on port 5000 with Vite HMR for instant updates.
+
+### Tech Stack Benefits
+- **Type Safety**: End-to-end TypeScript with shared schemas
+- **Performance**: React Query for intelligent caching and state management
+- **Developer Experience**: Hot module replacement, TypeScript, ESLint
+- **Accessibility**: Shadcn components with built-in ARIA support
+
+## 🔐 Privacy & Security
+- All data stored locally in memory (or device storage in production)
+- Location shared only during active emergencies
+- No third-party tracking or analytics
+- Stealth mode for sensitive situations
+
+## 🌐 Browser Support
+- Modern browsers with Web Speech API support
+- Geolocation API support required
+- Mobile browsers (iOS Safari 14+, Chrome Mobile 90+)
+- Desktop browsers (Chrome 90+, Firefox 88+, Safari 14+)
+
+## 📱 Future Enhancements
+- SMS/Email integration for actual emergency notifications
+- Persistent database for emergency contact storage
+- Emergency alert history and logs
+- Customizable alert messages
+- Safety check-in timers
+- Audio recording during emergencies
+- Offline functionality with Service Workers
+- Multi-language support (beyond Korean/English)
+
+## 🎯 User Journey
+
+1. **Setup**: User adds emergency contacts with priority levels
+2. **Emergency**: Press emergency button or use voice command
+3. **Countdown**: 3-second cancellation window
+4. **Alert**: Location shared with selected contacts
+5. **Confirmation**: Visual feedback and alert history
+
+## 🏆 Design Excellence
+The app follows Material Design 3 principles with safety-critical adaptations:
+- Instant recognition of all UI elements
+- Touch-first interactions with generous tap targets
+- Stress-optimized design with high contrast
+- Professional aesthetic conveying trust and reliability
+
+## 📝 Notes
+- Currently using in-memory storage for rapid prototyping
+- Emergency notifications are simulated in MVP
+- Production deployment requires database and SMS/email integration
