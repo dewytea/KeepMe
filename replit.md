@@ -30,7 +30,7 @@ KeepMe is a bilingual (Korean/English) emergency safety application designed to 
 
 ### Backend
 - **Runtime**: Node.js with Express
-- **Storage**: In-memory storage (MemStorage) for rapid prototyping
+- **Database**: PostgreSQL (Neon) with Drizzle ORM for persistent storage
 - **Validation**: Zod schemas for request validation
 - **Type Safety**: Shared TypeScript types between frontend and backend
 
@@ -55,8 +55,9 @@ KeepMe is a bilingual (Korean/English) emergency safety application designed to 
 │   │   │   └── queryClient.ts    # React Query configuration
 │   │   └── index.css             # Global styles & design tokens
 ├── server/
+│   ├── db.ts                     # PostgreSQL connection with Drizzle
 │   ├── routes.ts                 # API endpoint definitions
-│   └── storage.ts                # Data storage interface
+│   └── storage.ts                # Data storage interface (DbStorage)
 ├── shared/
 │   └── schema.ts                 # Shared TypeScript types & Zod schemas
 └── design_guidelines.md          # Design system documentation

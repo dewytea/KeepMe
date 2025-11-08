@@ -115,4 +115,76 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+import { db } from "./db";
+import { emergencyContacts, emergencyAlerts, users } from "@shared/schema";
+import { eq, desc, sql } from "drizzle-orm";
+
+export class DbStorage implements IStorage {
+  async getUser(id: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.id, id));
+    return result[0];
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.username, username));
+    return result[0];
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
+  }
+
+  async getAllContacts(): Promise<EmergencyContact[]> {
+    return await db
+      .select()
+      .from(emergencyContacts)
+      .orderBy(
+        sql`CASE ${emergencyContacts.priority} WHEN 'high' THEN 0 WHEN 'normal' THEN 1 WHEN 'low' THEN 2 END`,
+        desc(emergencyContacts.createdAt)
+      );
+  }
+
+  async getContact(id: string): Promise<EmergencyContact | undefined> {
+    const result = await db.select().from(emergencyContacts).where(eq(emergencyContacts.id, id));
+    return result[0];
+  }
+
+  async createContact(insertContact: InsertEmergencyContact): Promise<EmergencyContact> {
+    const result = await db.insert(emergencyContacts).values(insertContact).returning();
+    return result[0];
+  }
+
+  async updateContact(id: string, insertContact: InsertEmergencyContact): Promise<EmergencyContact | undefined> {
+    const result = await db
+      .update(emergencyContacts)
+      .set(insertContact)
+      .where(eq(emergencyContacts.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteContact(id: string): Promise<boolean> {
+    const result = await db.delete(emergencyContacts).where(eq(emergencyContacts.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getAllAlerts(): Promise<EmergencyAlert[]> {
+    return await db
+      .select()
+      .from(emergencyAlerts)
+      .orderBy(desc(emergencyAlerts.triggeredAt));
+  }
+
+  async getAlert(id: string): Promise<EmergencyAlert | undefined> {
+    const result = await db.select().from(emergencyAlerts).where(eq(emergencyAlerts.id, id));
+    return result[0];
+  }
+
+  async createAlert(insertAlert: InsertEmergencyAlert): Promise<EmergencyAlert> {
+    const result = await db.insert(emergencyAlerts).values(insertAlert).returning();
+    return result[0];
+  }
+}
+
+export const storage = new DbStorage();
