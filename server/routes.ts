@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertEmergencyContactSchema, insertEmergencyAlertSchema } from "@shared/schema";
+import { insertEmergencyContactSchema, insertEmergencyAlertSchema, insertAlertMessageTemplateSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -105,6 +105,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating alert:", error);
       res.status(500).json({ error: "Failed to create alert" });
+    }
+  });
+
+  app.get("/api/message-templates", async (req, res) => {
+    try {
+      const templates = await storage.getAllMessageTemplates();
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching message templates:", error);
+      res.status(500).json({ error: "Failed to fetch message templates" });
+    }
+  });
+
+  app.get("/api/message-templates/default", async (req, res) => {
+    try {
+      const template = await storage.getDefaultMessageTemplate();
+      if (!template) {
+        return res.status(404).json({ error: "No default template found" });
+      }
+      res.json(template);
+    } catch (error) {
+      console.error("Error fetching default template:", error);
+      res.status(500).json({ error: "Failed to fetch default template" });
+    }
+  });
+
+  app.post("/api/message-templates", async (req, res) => {
+    try {
+      const result = insertAlertMessageTemplateSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      const template = await storage.createMessageTemplate(result.data);
+      res.status(201).json(template);
+    } catch (error) {
+      console.error("Error creating message template:", error);
+      res.status(500).json({ error: "Failed to create message template" });
+    }
+  });
+
+  app.put("/api/message-templates/:id", async (req, res) => {
+    try {
+      const result = insertAlertMessageTemplateSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        const validationError = fromZodError(result.error);
+        return res.status(400).json({ error: validationError.message });
+      }
+
+      const template = await storage.updateMessageTemplate(req.params.id, result.data);
+      if (!template) {
+        return res.status(404).json({ error: "Template not found" });
+      }
+      
+      res.json(template);
+    } catch (error) {
+      console.error("Error updating message template:", error);
+      res.status(500).json({ error: "Failed to update message template" });
+    }
+  });
+
+  app.delete("/api/message-templates/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteMessageTemplate(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Template not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting message template:", error);
+      res.status(500).json({ error: "Failed to delete message template" });
     }
   });
 

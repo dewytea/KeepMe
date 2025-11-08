@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type EmergencyContact, type InsertEmergencyContact, type EmergencyAlert, type InsertEmergencyAlert } from "@shared/schema";
+import { type User, type InsertUser, type EmergencyContact, type InsertEmergencyContact, type EmergencyAlert, type InsertEmergencyAlert, type AlertMessageTemplate, type InsertAlertMessageTemplate } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -15,17 +15,26 @@ export interface IStorage {
   getAllAlerts(): Promise<EmergencyAlert[]>;
   getAlert(id: string): Promise<EmergencyAlert | undefined>;
   createAlert(alert: InsertEmergencyAlert): Promise<EmergencyAlert>;
+  
+  getAllMessageTemplates(): Promise<AlertMessageTemplate[]>;
+  getMessageTemplate(id: string): Promise<AlertMessageTemplate | undefined>;
+  getDefaultMessageTemplate(): Promise<AlertMessageTemplate | undefined>;
+  createMessageTemplate(template: InsertAlertMessageTemplate): Promise<AlertMessageTemplate>;
+  updateMessageTemplate(id: string, template: InsertAlertMessageTemplate): Promise<AlertMessageTemplate | undefined>;
+  deleteMessageTemplate(id: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private contacts: Map<string, EmergencyContact>;
   private alerts: Map<string, EmergencyAlert>;
+  private templates: Map<string, AlertMessageTemplate>;
 
   constructor() {
     this.users = new Map();
     this.contacts = new Map();
     this.alerts = new Map();
+    this.templates = new Map();
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -113,10 +122,62 @@ export class MemStorage implements IStorage {
     this.alerts.set(id, alert);
     return alert;
   }
+
+  async getAllMessageTemplates(): Promise<AlertMessageTemplate[]> {
+    return Array.from(this.templates.values()).sort((a, b) => {
+      if (a.isDefault !== b.isDefault) return b.isDefault ? 1 : -1;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }
+
+  async getMessageTemplate(id: string): Promise<AlertMessageTemplate | undefined> {
+    return this.templates.get(id);
+  }
+
+  async getDefaultMessageTemplate(): Promise<AlertMessageTemplate | undefined> {
+    return Array.from(this.templates.values()).find(t => t.isDefault);
+  }
+
+  async createMessageTemplate(insertTemplate: InsertAlertMessageTemplate): Promise<AlertMessageTemplate> {
+    const id = randomUUID();
+    if (insertTemplate.isDefault) {
+      this.templates.forEach(t => t.isDefault = false);
+    }
+    const template: AlertMessageTemplate = {
+      ...insertTemplate,
+      id,
+      createdAt: new Date(),
+    };
+    this.templates.set(id, template);
+    return template;
+  }
+
+  async updateMessageTemplate(id: string, insertTemplate: InsertAlertMessageTemplate): Promise<AlertMessageTemplate | undefined> {
+    const existing = this.templates.get(id);
+    if (!existing) return undefined;
+    
+    if (insertTemplate.isDefault) {
+      this.templates.forEach((t, key) => {
+        if (key !== id) t.isDefault = false;
+      });
+    }
+    
+    const updated: AlertMessageTemplate = {
+      ...insertTemplate,
+      id,
+      createdAt: existing.createdAt,
+    };
+    this.templates.set(id, updated);
+    return updated;
+  }
+
+  async deleteMessageTemplate(id: string): Promise<boolean> {
+    return this.templates.delete(id);
+  }
 }
 
 import { db } from "./db";
-import { emergencyContacts, emergencyAlerts, users } from "@shared/schema";
+import { emergencyContacts, emergencyAlerts, users, alertMessageTemplates } from "@shared/schema";
 import { eq, desc, sql } from "drizzle-orm";
 
 export class DbStorage implements IStorage {
@@ -184,6 +245,50 @@ export class DbStorage implements IStorage {
   async createAlert(insertAlert: InsertEmergencyAlert): Promise<EmergencyAlert> {
     const result = await db.insert(emergencyAlerts).values(insertAlert).returning();
     return result[0];
+  }
+
+  async getAllMessageTemplates(): Promise<AlertMessageTemplate[]> {
+    return await db
+      .select()
+      .from(alertMessageTemplates)
+      .orderBy(desc(alertMessageTemplates.isDefault), desc(alertMessageTemplates.createdAt));
+  }
+
+  async getMessageTemplate(id: string): Promise<AlertMessageTemplate | undefined> {
+    const result = await db.select().from(alertMessageTemplates).where(eq(alertMessageTemplates.id, id));
+    return result[0];
+  }
+
+  async getDefaultMessageTemplate(): Promise<AlertMessageTemplate | undefined> {
+    const result = await db.select().from(alertMessageTemplates).where(eq(alertMessageTemplates.isDefault, true));
+    return result[0];
+  }
+
+  async createMessageTemplate(insertTemplate: InsertAlertMessageTemplate): Promise<AlertMessageTemplate> {
+    // If setting this as default, unset any existing defaults
+    if (insertTemplate.isDefault) {
+      await db.update(alertMessageTemplates).set({ isDefault: false });
+    }
+    const result = await db.insert(alertMessageTemplates).values(insertTemplate).returning();
+    return result[0];
+  }
+
+  async updateMessageTemplate(id: string, insertTemplate: InsertAlertMessageTemplate): Promise<AlertMessageTemplate | undefined> {
+    // If setting this as default, unset any existing defaults
+    if (insertTemplate.isDefault) {
+      await db.update(alertMessageTemplates).set({ isDefault: false }).where(sql`${alertMessageTemplates.id} != ${id}`);
+    }
+    const result = await db
+      .update(alertMessageTemplates)
+      .set(insertTemplate)
+      .where(eq(alertMessageTemplates.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteMessageTemplate(id: string): Promise<boolean> {
+    const result = await db.delete(alertMessageTemplates).where(eq(alertMessageTemplates.id, id)).returning();
+    return result.length > 0;
   }
 }
 

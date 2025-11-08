@@ -50,10 +50,26 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
 });
 
+export const alertMessageTemplates = pgTable("alert_message_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  messageKo: text("message_ko").notNull(),
+  messageEn: text("message_en").notNull(),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
 });
 
+export const insertAlertMessageTemplateSchema = createInsertSchema(alertMessageTemplates).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+export type AlertMessageTemplate = typeof alertMessageTemplates.$inferSelect;
+export type InsertAlertMessageTemplate = z.infer<typeof insertAlertMessageTemplateSchema>;
