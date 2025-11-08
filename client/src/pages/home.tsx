@@ -1,11 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { EmergencyContact } from "@shared/schema";
+import type { EmergencyContact, InsertEmergencyContact } from "@shared/schema";
+import { insertEmergencyContactSchema } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Phone, MapPin, Volume2, VolumeX, Loader2, CheckCircle2, Mic, AlertTriangle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Shield, Phone, MapPin, Volume2, VolumeX, Loader2, CheckCircle2, Mic, AlertTriangle, UserPlus, X, Trash2, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +28,14 @@ export default function Home() {
   const [voiceTranscript, setVoiceTranscript] = useState("");
   const [emergencyStep, setEmergencyStep] = useState(0);
   const [statusMessage, setStatusMessage] = useState("");
+  const [showContactForm, setShowContactForm] = useState(false);
+  const [newContact, setNewContact] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    relationship: "",
+    priority: "normal" as "high" | "normal" | "low",
+  });
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
 
@@ -45,6 +56,40 @@ export default function Home() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/alerts"] });
+    },
+  });
+
+  const createContactMutation = useMutation({
+    mutationFn: async (data: InsertEmergencyContact) => {
+      return await apiRequest("POST", "/api/contacts", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      setShowContactForm(false);
+      setNewContact({
+        name: "",
+        phone: "",
+        email: "",
+        relationship: "",
+        priority: "normal",
+      });
+      toast({
+        title: "연락처 추가됨 / Contact Added",
+        description: "긴급 연락처가 추가되었습니다 / Emergency contact has been added",
+      });
+    },
+  });
+
+  const deleteContactMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/contacts/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      toast({
+        title: "연락처 삭제됨 / Contact Deleted",
+        description: "긴급 연락처가 삭제되었습니다 / Emergency contact has been deleted",
+      });
     },
   });
 
@@ -211,6 +256,33 @@ export default function Home() {
     }, 6000);
   };
 
+  const handleAddContact = () => {
+    if (!newContact.name.trim()) {
+      toast({
+        title: "오류 / Error",
+        description: "이름을 입력해주세요 / Please enter a name",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!newContact.phone.trim()) {
+      toast({
+        title: "오류 / Error",
+        description: "전화번호를 입력해주세요 / Please enter a phone number",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createContactMutation.mutate(newContact);
+  };
+
+  const handleDeleteContact = (id: string, name: string) => {
+    if (confirm(`${name}님을 삭제하시겠습니까? / Delete ${name}?`)) {
+      deleteContactMutation.mutate(id);
+    }
+  };
+
   const toggleVoiceActivation = () => {
     const newListening = !isListening;
     setIsListening(newListening);
@@ -359,41 +431,164 @@ export default function Home() {
           )}
         </div>
 
-        {hasContacts && (
-          <div className="mb-10 rounded-2xl bg-white p-8 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-2xl font-bold text-[#667eea]">비상 연락처 / Emergency Contacts</h3>
-              <Badge variant="outline" className="text-lg px-4 py-1">
-                {contacts?.length || 0}명
-              </Badge>
-            </div>
-            <div className="space-y-3">
-              {contacts?.slice(0, 3).map((contact, index) => (
-                <div 
-                  key={contact.id}
-                  className="flex items-center gap-4 rounded-xl bg-gray-50 p-4 transition-all hover:bg-gray-100"
-                  data-testid={`contact-preview-${contact.id}`}
+        <div className="mb-10 rounded-2xl bg-white p-8 shadow-xl">
+          <div className="mb-6 flex items-center justify-between border-b-2 border-gray-100 pb-5">
+            <h2 className="text-3xl font-bold text-[#667eea]">
+              비상 연락처 ({contacts?.length || 0}명)
+            </h2>
+            <button
+              onClick={() => setShowContactForm(!showContactForm)}
+              style={{
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              }}
+              className="flex items-center gap-2 rounded-full px-7 py-3 text-lg font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl"
+              data-testid="button-toggle-contact-form"
+            >
+              {showContactForm ? (
+                <>
+                  <X className="h-5 w-5" />
+                  <span>취소</span>
+                </>
+              ) : (
+                <>
+                  <UserPlus className="h-5 w-5" />
+                  <span>추가</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {showContactForm && (
+            <div
+              style={{
+                background: 'linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%)',
+              }}
+              className="mb-6 rounded-2xl border-2 border-[#e8eaff] p-8"
+              data-testid="contact-form"
+            >
+              <h3 className="mb-5 text-2xl font-semibold text-[#667eea]">새 연락처 추가</h3>
+              
+              <div className="space-y-5">
+                <div>
+                  <label className="mb-2 block text-lg font-semibold text-gray-800">이름 *</label>
+                  <Input
+                    placeholder="예: 엄마, 아빠, 친구"
+                    value={newContact.name}
+                    onChange={(e) => setNewContact({ ...newContact, name: e.target.value })}
+                    className="border-2 border-gray-300 text-lg focus:border-[#667eea] focus:ring-4 focus:ring-[#667eea]/10"
+                    data-testid="input-contact-name"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-lg font-semibold text-gray-800">전화번호 *</label>
+                  <Input
+                    type="tel"
+                    placeholder="01012345678"
+                    value={newContact.phone}
+                    onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })}
+                    className="border-2 border-gray-300 text-lg focus:border-[#667eea] focus:ring-4 focus:ring-[#667eea]/10"
+                    data-testid="input-contact-phone"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-lg font-semibold text-gray-800">관계</label>
+                  <Select
+                    value={newContact.relationship}
+                    onValueChange={(value) => setNewContact({ ...newContact, relationship: value })}
+                  >
+                    <SelectTrigger className="border-2 border-gray-300 text-lg focus:border-[#667eea] focus:ring-4 focus:ring-[#667eea]/10" data-testid="select-contact-relationship">
+                      <SelectValue placeholder="선택하세요" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="가족">가족</SelectItem>
+                      <SelectItem value="친구">친구</SelectItem>
+                      <SelectItem value="직장동료">직장동료</SelectItem>
+                      <SelectItem value="이웃">이웃</SelectItem>
+                      <SelectItem value="기타">기타</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <button
+                  onClick={handleAddContact}
+                  disabled={createContactMutation.isPending}
+                  style={{
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl py-4 text-xl font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-50"
+                  data-testid="button-save-contact"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#667eea] text-lg font-bold text-white">
+                  {createContactMutation.isPending ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Save className="h-5 w-5" />
+                  )}
+                  <span>저장하기</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-4">
+            {!contacts || contacts.length === 0 ? (
+              <div className="py-16 text-center">
+                <div className="mb-5 text-6xl">📝</div>
+                <p className="mb-3 text-xl font-semibold text-gray-600">아직 비상 연락처가 없습니다</p>
+                <p className="text-lg text-gray-400">➕ 추가 버튼을 눌러 연락처를 추가해주세요</p>
+              </div>
+            ) : (
+              contacts.map((contact, index) => (
+                <div
+                  key={contact.id}
+                  style={{
+                    background: 'linear-gradient(135deg, #f8f9ff 0%, #ffffff 100%)',
+                  }}
+                  className="flex items-center gap-5 rounded-2xl border-2 border-[#e8eaff] p-6 transition-all hover:translate-x-2 hover:border-[#667eea] hover:shadow-lg"
+                  data-testid={`contact-card-${contact.id}`}
+                >
+                  <div
+                    style={{
+                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    }}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-bold text-white shadow-md"
+                  >
                     #{index + 1}
                   </div>
+
                   <div className="flex-1">
-                    <p className="font-semibold text-gray-900">{contact.name}</p>
-                    <p className="text-sm text-gray-600">{contact.phone}</p>
+                    <div className="mb-2 flex items-center gap-3">
+                      <span className="text-xl font-bold text-gray-900">{contact.name}</span>
+                      {contact.relationship && (
+                        <Badge className="bg-[#667eea] text-sm">
+                          {contact.relationship}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="text-lg font-medium text-gray-600">📱 {contact.phone}</div>
+                    {contact.email && (
+                      <div className="text-sm text-gray-500">✉️ {contact.email}</div>
+                    )}
                   </div>
-                  {contact.priority === 'high' && (
-                    <Badge className="bg-red-500 text-white">High</Badge>
-                  )}
+
+                  <button
+                    onClick={() => handleDeleteContact(contact.id, contact.name)}
+                    disabled={deleteContactMutation.isPending}
+                    style={{
+                      background: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)',
+                    }}
+                    className="flex items-center gap-2 rounded-2xl px-5 py-2.5 font-semibold text-white shadow-md transition-all hover:scale-105 hover:shadow-lg disabled:opacity-50"
+                    data-testid={`button-delete-${contact.id}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>삭제</span>
+                  </button>
                 </div>
-              ))}
-              {contacts && contacts.length > 3 && (
-                <p className="text-center text-sm text-gray-500">
-                  +{contacts.length - 3}명 더 / +{contacts.length - 3} more
-                </p>
-              )}
-            </div>
+              ))
+            )}
           </div>
-        )}
+        </div>
 
         <div className="grid gap-6 md:grid-cols-3">
           <div 
