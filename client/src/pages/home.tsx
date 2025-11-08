@@ -24,7 +24,15 @@ export default function Home() {
   const [isListening, setIsListening] = useState(false);
   const [isEmergencyActive, setIsEmergencyActive] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
-  const [location, setLocation] = useState<{ lat: number; lng: number; name?: string } | null>(null);
+  const [location, setLocation] = useState<{
+    latitude: number;
+    longitude: number;
+    accuracy: number;
+    timestamp: string;
+    mapUrl: string;
+  } | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState("");
   const [emergencyStep, setEmergencyStep] = useState(0);
   const [statusMessage, setStatusMessage] = useState("");
@@ -92,6 +100,56 @@ export default function Home() {
       });
     },
   });
+
+  const getCurrentLocation = () => {
+    setIsLoadingLocation(true);
+    setLocationError(null);
+
+    if (!navigator.geolocation) {
+      setLocationError("이 브라우저는 위치 서비스를 지원하지 않습니다 / Geolocation is not supported");
+      setIsLoadingLocation(false);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude, accuracy } = position.coords;
+        setLocation({
+          latitude,
+          longitude,
+          accuracy,
+          timestamp: new Date().toLocaleString("ko-KR"),
+          mapUrl: `https://www.google.com/maps?q=${latitude},${longitude}`,
+        });
+        setIsLoadingLocation(false);
+      },
+      (error) => {
+        let errorMessage = "위치를 가져올 수 없습니다 / Unable to get location";
+        switch (error.code) {
+          case error.PERMISSION_DENIED:
+            errorMessage = "위치 권한이 거부되었습니다. 브라우저 설정에서 위치 권한을 허용해주세요 / Location permission denied. Please allow location access in browser settings.";
+            break;
+          case error.POSITION_UNAVAILABLE:
+            errorMessage = "위치 정보를 사용할 수 없습니다 / Location information unavailable";
+            break;
+          case error.TIMEOUT:
+            errorMessage = "위치 요청 시간이 초과되었습니다 / Location request timed out";
+            break;
+        }
+        setLocationError(errorMessage);
+        setIsLoadingLocation(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      }
+    );
+  };
+
+  useEffect(() => {
+    getCurrentLocation();
+  }, []);
 
   useEffect(() => {
     if (countdown !== null && countdown > 0) {
@@ -163,25 +221,7 @@ export default function Home() {
 
   const startEmergencyCountdown = () => {
     setCountdown(3);
-    
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setLocation({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-          });
-        },
-        (error) => {
-          console.error("Location error:", error);
-          toast({
-            title: "위치 오류 / Location Error",
-            description: "위치 정보를 가져올 수 없습니다 / Unable to get location",
-            variant: "destructive",
-          });
-        }
-      );
-    }
+    getCurrentLocation();
   };
 
   const cancelCountdown = () => {
@@ -216,9 +256,9 @@ export default function Home() {
     setTimeout(async () => {
       try {
         await createAlertMutation.mutateAsync({
-          latitude: location?.lat.toString(),
-          longitude: location?.lng.toString(),
-          locationName: location?.name,
+          latitude: location?.latitude.toString(),
+          longitude: location?.longitude.toString(),
+          locationName: location ? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}` : undefined,
           alertType: isStealthMode ? "stealth" : "emergency",
           isStealth: isStealthMode,
           contactIds,
@@ -416,17 +456,88 @@ export default function Home() {
             </div>
           )}
 
-          {location && (
-            <div className="mt-6 rounded-xl border-2 border-green-200 bg-green-50 p-4">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="h-5 w-5 text-green-600" />
-                <div className="flex-1 text-left">
-                  <p className="font-semibold text-green-900">위치 공유됨 / Location Shared</p>
-                  <p className="text-sm text-green-700">
-                    {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
-                  </p>
-                </div>
+        </div>
+
+        <div className="mb-10 rounded-2xl bg-white p-8 shadow-xl">
+          <div className="mb-6 flex items-center justify-between">
+            <h3 className="text-2xl font-bold text-[#667eea]">📍 현재 위치</h3>
+            <button
+              onClick={getCurrentLocation}
+              disabled={isLoadingLocation}
+              style={{
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              }}
+              className="flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50"
+              data-testid="button-refresh-location"
+            >
+              {isLoadingLocation ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>로딩 중...</span>
+                </>
+              ) : (
+                <>
+                  <MapPin className="h-4 w-4" />
+                  <span>새로고침</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {locationError ? (
+            <div className="rounded-xl bg-red-50 p-6 text-center">
+              <AlertTriangle className="mx-auto mb-3 h-12 w-12 text-red-500" />
+              <p className="mb-4 text-lg font-semibold text-red-900">{locationError}</p>
+              <button
+                onClick={getCurrentLocation}
+                className="rounded-lg bg-red-500 px-6 py-2 font-semibold text-white transition-all hover:bg-red-600"
+                data-testid="button-retry-location"
+              >
+                다시 시도
+              </button>
+            </div>
+          ) : location ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-blue-50 to-purple-50 p-4">
+                <span className="font-semibold text-gray-700">위도:</span>
+                <span className="font-mono text-lg font-bold text-gray-900">
+                  {location.latitude.toFixed(6)}
+                </span>
               </div>
+              <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-blue-50 to-purple-50 p-4">
+                <span className="font-semibold text-gray-700">경도:</span>
+                <span className="font-mono text-lg font-bold text-gray-900">
+                  {location.longitude.toFixed(6)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-blue-50 to-purple-50 p-4">
+                <span className="font-semibold text-gray-700">정확도:</span>
+                <span className="font-mono text-lg font-bold text-gray-900">
+                  {Math.round(location.accuracy)}m
+                </span>
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-blue-50 to-purple-50 p-4">
+                <span className="font-semibold text-gray-700">시간:</span>
+                <span className="text-sm font-medium text-gray-900">{location.timestamp}</span>
+              </div>
+              <a
+                href={location.mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                }}
+                className="mt-4 flex items-center justify-center gap-2 rounded-xl py-4 font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl"
+                data-testid="link-google-maps"
+              >
+                <MapPin className="h-5 w-5" />
+                <span>🗺️ Google Maps에서 보기</span>
+              </a>
+            </div>
+          ) : (
+            <div className="py-12 text-center">
+              <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-[#667eea]" />
+              <p className="text-lg text-gray-600">위치 정보를 가져오는 중...</p>
             </div>
           )}
         </div>
