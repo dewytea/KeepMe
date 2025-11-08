@@ -23,6 +23,8 @@ export default function Home() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [location, setLocation] = useState<{ lat: number; lng: number; name?: string } | null>(null);
   const [voiceTranscript, setVoiceTranscript] = useState("");
+  const [emergencyStep, setEmergencyStep] = useState(0);
+  const [statusMessage, setStatusMessage] = useState("");
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
 
@@ -150,34 +152,63 @@ export default function Home() {
     setCountdown(null);
 
     const contactIds = contacts?.map(c => c.id) || [];
+    const contactNames = contacts?.map(c => c.name) || [];
 
-    try {
-      await createAlertMutation.mutateAsync({
-        latitude: location?.lat.toString(),
-        longitude: location?.lng.toString(),
-        locationName: location?.name,
-        alertType: isStealthMode ? "stealth" : "emergency",
-        isStealth: isStealthMode,
-        contactIds,
-      });
+    setEmergencyStep(1);
+    setStatusMessage(
+      contactNames.length > 0
+        ? `🚨 ${contactNames[0]}님에게 비상 신호 준비 중... / Preparing emergency signal to ${contactNames[0]}`
+        : '🚨 비상 신호 준비 중... / Preparing emergency signal'
+    );
 
-      toast({
-        title: isStealthMode ? "알림 전송됨 / Sent" : "긴급 연락 전송됨 / Emergency Alert Sent",
-        description: `등록된 ${contactIds.length}명의 연락처에 긴급 알림이 전송되었습니다 / Alert sent to ${contactIds.length} emergency contacts`,
-        variant: "default",
-      });
-    } catch (error) {
-      console.error("Error sending alert:", error);
-      toast({
-        title: "오류 / Error",
-        description: "긴급 알림 전송에 실패했습니다 / Failed to send emergency alert",
-        variant: "destructive",
-      });
-    }
+    setTimeout(() => {
+      setEmergencyStep(2);
+      setStatusMessage(
+        `📞 ${contactIds.length}명에게 비상 연락 발송 중... / Sending alert to ${contactIds.length} contacts`
+      );
+    }, 1000);
+
+    setTimeout(async () => {
+      try {
+        await createAlertMutation.mutateAsync({
+          latitude: location?.lat.toString(),
+          longitude: location?.lng.toString(),
+          locationName: location?.name,
+          alertType: isStealthMode ? "stealth" : "emergency",
+          isStealth: isStealthMode,
+          contactIds,
+        });
+
+        setEmergencyStep(3);
+        const names = contactNames.join(', ') || '연락처';
+        setStatusMessage(
+          names !== '연락처'
+            ? `✅ ${names}님에게 비상 연락이 발송되었습니다! / Emergency alert sent to ${names}!`
+            : `✅ 비상 연락이 발송되었습니다! / Emergency alert sent!`
+        );
+
+        toast({
+          title: isStealthMode ? "알림 전송됨 / Sent" : "긴급 연락 전송됨 / Emergency Alert Sent",
+          description: `등록된 ${contactIds.length}명의 연락처에 긴급 알림이 전송되었습니다 / Alert sent to ${contactIds.length} emergency contacts`,
+          variant: "default",
+        });
+      } catch (error) {
+        console.error("Error sending alert:", error);
+        toast({
+          title: "오류 / Error",
+          description: "긴급 알림 전송에 실패했습니다 / Failed to send emergency alert",
+          variant: "destructive",
+        });
+        setEmergencyStep(0);
+        setStatusMessage("");
+      }
+    }, 3000);
 
     setTimeout(() => {
       setIsEmergencyActive(false);
-    }, 3000);
+      setEmergencyStep(0);
+      setStatusMessage("");
+    }, 6000);
   };
 
   const toggleVoiceActivation = () => {
@@ -299,6 +330,20 @@ export default function Home() {
             )}
           </button>
 
+          {statusMessage && (
+            <div 
+              className={cn(
+                "mt-6 rounded-xl p-5 text-lg font-semibold transition-all duration-300",
+                emergencyStep === 1 && "bg-gradient-to-r from-orange-100 to-yellow-100 text-orange-900",
+                emergencyStep === 2 && "bg-gradient-to-r from-blue-100 to-purple-100 text-blue-900 animate-pulse",
+                emergencyStep === 3 && "bg-gradient-to-r from-green-100 to-teal-100 text-green-900"
+              )}
+              data-testid="text-status-message"
+            >
+              {statusMessage}
+            </div>
+          )}
+
           {location && (
             <div className="mt-6 rounded-xl border-2 border-green-200 bg-green-50 p-4">
               <div className="flex items-center gap-3">
@@ -313,6 +358,42 @@ export default function Home() {
             </div>
           )}
         </div>
+
+        {hasContacts && (
+          <div className="mb-10 rounded-2xl bg-white p-8 shadow-xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-2xl font-bold text-[#667eea]">비상 연락처 / Emergency Contacts</h3>
+              <Badge variant="outline" className="text-lg px-4 py-1">
+                {contacts?.length || 0}명
+              </Badge>
+            </div>
+            <div className="space-y-3">
+              {contacts?.slice(0, 3).map((contact, index) => (
+                <div 
+                  key={contact.id}
+                  className="flex items-center gap-4 rounded-xl bg-gray-50 p-4 transition-all hover:bg-gray-100"
+                  data-testid={`contact-preview-${contact.id}`}
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#667eea] text-lg font-bold text-white">
+                    #{index + 1}
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-semibold text-gray-900">{contact.name}</p>
+                    <p className="text-sm text-gray-600">{contact.phone}</p>
+                  </div>
+                  {contact.priority === 'high' && (
+                    <Badge className="bg-red-500 text-white">High</Badge>
+                  )}
+                </div>
+              ))}
+              {contacts && contacts.length > 3 && (
+                <p className="text-center text-sm text-gray-500">
+                  +{contacts.length - 3}명 더 / +{contacts.length - 3} more
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-6 md:grid-cols-3">
           <div 
