@@ -175,7 +175,7 @@ export default function Contacts() {
                         <FormLabel>전화번호 / Phone *</FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="010-1234-5678"
+                            placeholder="01012345678"
                             type="tel"
                             {...field}
                             data-testid="input-contact-phone"
