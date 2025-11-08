@@ -1,0 +1,120 @@
+import React, { useState } from 'react';
+import './style.css';
+
+function App() {
+  // 상태 관리
+  const [isEmergency, setIsEmergency] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [emergencyStep, setEmergencyStep] = useState(0);
+
+  // 비상 버튼 클릭
+  const handleEmergencyClick = () => {
+    // 1단계: 비상 모드 활성화
+    setIsEmergency(true);
+    setEmergencyStep(1);
+    setStatusMessage('🚨 비상 신호 준비 중...');
+
+    // 2단계: 1초 후
+    setTimeout(() => {
+      setEmergencyStep(2);
+      setStatusMessage('📞 비상 연락 발송 중...');
+    }, 1000);
+
+    // 3단계: 3초 후
+    setTimeout(() => {
+      setEmergencyStep(3);
+      setStatusMessage('✅ 비상 연락이 발송되었습니다!');
+    }, 3000);
+
+    // 4단계: 6초 후 초기화
+    setTimeout(() => {
+      setIsEmergency(false);
+      setEmergencyStep(0);
+      setStatusMessage('');
+    }, 6000);
+  };
+
+  return (
+    <div className="App">
+      {/* 헤더 */}
+      <header className="header">
+        <h1>🛡️ KeepMe</h1>
+        <p>나를 지켜주는 비상 연락 앱</p>
+      </header>
+
+      {/* 메인 컨텐츠 */}
+      <main className="main-content">
+        {/* 경고 메시지 */}
+        <div className="warning-box">
+          <span className="warning-icon">⚠️</span>
+          <div>
+            <strong>연락처를 추가해주세요 / Add Contacts</strong>
+            <p>먼저 비상시 연락할 사람을 추가해 주세요 / You need to add emergency contacts first</p>
+          </div>
+        </div>
+
+        {/* 환영 박스 */}
+        <div className="welcome-box">
+          <h2>환영합니다!</h2>
+          <p>KeepMe는 위급 상황에서 당신을 지켜줍니다</p>
+          
+          {/* 비상 버튼 */}
+          <button 
+            className={`emergency-button ${isEmergency ? 'active' : ''}`}
+            onClick={handleEmergencyClick}
+            disabled={isEmergency}
+          >
+            {isEmergency ? (
+              <>
+                <span className="pulse"></span>
+                {emergencyStep === 1 && '🚨 준비 중...'}
+                {emergencyStep === 2 && '📞 발송 중...'}
+                {emergencyStep === 3 && '✅ 발송 완료!'}
+              </>
+            ) : (
+              <>📞 비상 연락하기</>
+            )}
+          </button>
+
+          {/* 상태 메시지 */}
+          {statusMessage && (
+            <div className={`status-message step-${emergencyStep}`}>
+              {statusMessage}
+            </div>
+          )}
+        </div>
+
+        {/* 기능 카드들 */}
+        <div className="features">
+          <div className="feature-card">
+            <div className="feature-icon">🔊</div>
+            <h3>음성 활성화</h3>
+            <p>손을 못 쓸 때 목소리로 활성화</p>
+            <span className="feature-status">준비 중</span>
+          </div>
+          
+          <div className="feature-card">
+            <div className="feature-icon">📍</div>
+            <h3>위치 공유</h3>
+            <p>실시간으로 내 위치 전송</p>
+            <span className="feature-status">준비 중</span>
+          </div>
+          
+          <div className="feature-card">
+            <div className="feature-icon">🔇</div>
+            <h3>은밀 모드</h3>
+            <p>조용히 도움 요청</p>
+            <span className="feature-status">준비 중</span>
+          </div>
+        </div>
+      </main>
+
+      {/* 푸터 */}
+      <footer className="footer">
+        <p>© 2025 KeepMe - Always Keeping You Safe</p>
+      </footer>
+    </div>
+  );
+}
+
+export default App;

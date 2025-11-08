@@ -196,6 +196,7 @@ export default function Contacts() {
                             placeholder="example@email.com"
                             type="email"
                             {...field}
+                            value={field.value ?? ""}
                             data-testid="input-contact-email"
                           />
                         </FormControl>
@@ -213,6 +214,7 @@ export default function Contacts() {
                           <Input
                             placeholder="가족, 친구, 동료 / Family, Friend, Colleague"
                             {...field}
+                            value={field.value ?? ""}
                             data-testid="input-contact-relationship"
                           />
                         </FormControl>
