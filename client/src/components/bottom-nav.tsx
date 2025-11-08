@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, Users, Settings } from "lucide-react";
+import { Home, Users, Clock, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function BottomNav() {
@@ -8,13 +8,14 @@ export default function BottomNav() {
   const navItems = [
     { path: "/", icon: Home, label: "홈", labelEn: "Home", testId: "nav-home" },
     { path: "/contacts", icon: Users, label: "연락처", labelEn: "Contacts", testId: "nav-contacts" },
+    { path: "/history", icon: Clock, label: "기록", labelEn: "History", testId: "nav-history" },
     { path: "/settings", icon: Settings, label: "설정", labelEn: "Settings", testId: "nav-settings" },
   ];
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.1)]">
       <div className="container mx-auto max-w-6xl">
-        <div className="grid grid-cols-3">
+        <div className="grid grid-cols-4">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = location === item.path;
