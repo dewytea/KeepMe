@@ -197,7 +197,7 @@ export default function History() {
                   data-testid={`card-alert-${alert.id}`}
                 >
                   {/* Timeline connector */}
-                  {index < alerts.length - 1 && (
+                  {index < filteredAndSortedAlerts.length - 1 && (
                     <div className="absolute left-8 top-full h-full w-0.5 translate-y-6 bg-gray-200" style={{ height: '1rem' }} />
                   )}
 
