@@ -231,6 +231,36 @@ The app follows Material Design 3 principles with safety-critical adaptations:
 - ✅ Error handling: Graceful degradation with toast notifications
 - ✅ Production-ready: Architect-approved implementation
 
+**Step 5: Alert History Page Enhancements (2025-11-09) ✅ COMPLETED**
+
+**Filter System:**
+- **6 Filter Options**: All, Button, Voice, Shake, Rapid Click, Stealth
+- **Count Display**: Each filter button shows number of matching alerts
+- **Active State**: Selected filter highlighted with purple gradient
+- **Empty State**: Displays message when no alerts match selected filter
+
+**Sort Functionality:**
+- **Toggle Sort**: Switch between newest-first and oldest-first chronological order
+- **Smart Sorting**: Based on triggered_at timestamp with useMemo optimization
+- **Persistent State**: Sort order maintained across filter changes
+
+**UI Improvements:**
+- **Activation Method Labels**: Updated to support all 5 activation types
+  - button → "버튼 클릭 / Button Click"
+  - voice → "음성 활성화 / Voice Activated"
+  - shake → "흔들기 감지 / Shake Detection"
+  - rapidClick → "연속 클릭 / Rapid Click"
+  - stealth → "은밀 모드 / Stealth Mode"
+- **Lucide React Icons**: MousePointer, Mic, Smartphone, Zap, EyeOff (no emojis per design guidelines)
+- **Timeline Connector Fix**: Correctly uses filteredAndSortedAlerts.length to avoid spurious connectors in filtered views
+
+**Testing & Validation:**
+- ✅ E2E testing: Filter/sort functionality verified with all activation types
+- ✅ Timeline rendering: Connector properly omitted on last card in filtered views
+- ✅ Bilingual labels: Korean/English support verified
+- ✅ Database integration: Correct alert retrieval and filtering
+- ✅ Production-ready: Architect-approved implementation
+
 ### Technical Implementation
 - **Styling**: Tailwind CSS classes for gradients (replacing custom CSS)
 - **Gradients**: 
