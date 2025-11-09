@@ -1,0 +1,565 @@
+import React, { useState, useEffect } from 'react';
+import './style.css';
+
+function App() {
+  // 상태 관리
+  const [isEmergency, setIsEmergency] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [emergencyStep, setEmergencyStep] = useState(0);
+  
+  // 연락처 관리
+  const [contacts, setContacts] = useState([]);
+  const [showContactForm, setShowContactForm] = useState(false);
+  const [newContact, setNewContact] = useState({
+    name: '',
+    phone: '',
+    relationship: '가족'
+  });
+
+  // 위치 정보 관리
+  const [location, setLocation] = useState(null);
+  const [locationError, setLocationError] = useState(null);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(false);
+
+  // 흔들기 감지 관리
+  const [shakeEnabled, setShakeEnabled] = useState(false);
+  const [shakeCount, setShakeCount] = useState(0);
+  const [clickCount, setClickCount] = useState(0);
+  const [lastClickTime, setLastClickTime] = useState(0);
+
+  // 컴포넌트 로드될 때 위치 가져오기
+  useEffect(() => {
+    getCurrentLocation();
+  }, []);
+
+  // 흔들기 감지 설정
+  useEffect(() => {
+    if (!shakeEnabled) return;
+
+    let lastX = 0, lastY = 0, lastZ = 0;
+    let shakeThreshold = 15; // 흔들기 민감도
+
+    const handleMotion = (event) => {
+      const { x, y, z } = event.accelerationIncludingGravity;
+      
+      if (lastX !== 0 || lastY !== 0 || lastZ !== 0) {
+        const deltaX = Math.abs(x - lastX);
+        const deltaY = Math.abs(y - lastY);
+        const deltaZ = Math.abs(z - lastZ);
+        
+        if (deltaX + deltaY + deltaZ > shakeThreshold) {
+          setShakeCount(prev => prev + 1);
+          
+          // 3번 흔들면 비상 신호
+          if (shakeCount >= 2) {
+            triggerEmergency('shake');
+            setShakeCount(0);
+          }
+        }
+      }
+      
+      lastX = x;
+      lastY = y;
+      lastZ = z;
+    };
+
+    window.addEventListener('devicemotion', handleMotion);
+    
+    return () => {
+      window.removeEventListener('devicemotion', handleMotion);
+    };
+  }, [shakeEnabled, shakeCount]);
+
+  // 흔들기 카운트 리셋 (3초 후)
+  useEffect(() => {
+    if (shakeCount > 0) {
+      const timer = setTimeout(() => {
+        setShakeCount(0);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [shakeCount]);
+
+  // 현재 위치 가져오기
+  const getCurrentLocation = () => {
+    setIsLoadingLocation(true);
+    setLocationError(null);
+
+    if (!navigator.geolocation) {
+      setLocationError('이 브라우저는 위치 서비스를 지원하지 않습니다.');
+      setIsLoadingLocation(false);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setLocation({
+          latitude,
+          longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: new Date().toLocaleString('ko-KR'),
+          mapUrl: `https://www.google.com/maps?q=${latitude},${longitude}`
+        });
+        setIsLoadingLocation(false);
+      },
+      (error) => {
+        let errorMessage = '위치를 가져올 수 없습니다.';
+        switch(error.code) {
+          case error.PERMISSION_DENIED:
+            errorMessage = '위치 권한이 거부되었습니다. 브라우저 설정에서 위치 권한을 허용해주세요.';
+            break;
+          case error.POSITION_UNAVAILABLE:
+            errorMessage = '위치 정보를 사용할 수 없습니다.';
+            break;
+          case error.TIMEOUT:
+            errorMessage = '위치 요청 시간이 초과되었습니다.';
+            break;
+        }
+        setLocationError(errorMessage);
+        setIsLoadingLocation(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      }
+    );
+  };
+
+  // 비상 신호 발동 (통합 함수)
+  const triggerEmergency = (method = 'button') => {
+    if (contacts.length === 0) {
+      setStatusMessage('⚠️ 먼저 비상 연락처를 추가해주세요!');
+      setTimeout(() => setStatusMessage(''), 3000);
+      return;
+    }
+
+    if (isEmergency) return; // 이미 작동 중이면 무시
+
+    // 위치 정보 다시 가져오기
+    getCurrentLocation();
+
+    // 비상 모드 활성화
+    setIsEmergency(true);
+    setEmergencyStep(1);
+    
+    const methodText = {
+      'button': '버튼으로',
+      'shake': '흔들기로',
+      'click': '연속 클릭으로',
+      'stealth': '은밀 모드로'
+    };
+    
+    const locationText = location 
+      ? `\n📍 위치: ${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`
+      : '\n📍 위치 정보 없음';
+    
+    setStatusMessage(`🚨 ${methodText[method]} 비상 신호 활성화!${locationText}`);
+
+    // 2단계: 1초 후
+    setTimeout(() => {
+      setEmergencyStep(2);
+      setStatusMessage(`📞 ${contacts.length}명에게 비상 연락 발송 중...\n${contacts.map(c => c.name).join(', ')}`);
+    }, 1000);
+
+    // 3단계: 3초 후
+    setTimeout(() => {
+      setEmergencyStep(3);
+      const mapLink = location ? `\n🗺️ 지도: ${location.mapUrl}` : '';
+      setStatusMessage(`✅ 비상 연락 완료!\n연락처: ${contacts.length}명${mapLink}`);
+    }, 3000);
+
+    // 4단계: 8초 후 초기화
+    setTimeout(() => {
+      setIsEmergency(false);
+      setEmergencyStep(0);
+      setStatusMessage('');
+    }, 8000);
+  };
+
+  // 비상 버튼 클릭
+  const handleEmergencyClick = () => {
+    triggerEmergency('button');
+  };
+
+  // 연속 클릭 감지
+  const handleQuickClick = () => {
+    const now = Date.now();
+    
+    // 1초 이내 클릭이면 카운트 증가
+    if (now - lastClickTime < 1000) {
+      setClickCount(prev => prev + 1);
+      
+      // 5번 연속 클릭하면 비상 신호
+      if (clickCount >= 4) {
+        triggerEmergency('click');
+        setClickCount(0);
+      }
+    } else {
+      setClickCount(1);
+    }
+    
+    setLastClickTime(now);
+  };
+
+  // 클릭 카운트 리셋
+  useEffect(() => {
+    if (clickCount > 0) {
+      const timer = setTimeout(() => {
+        setClickCount(0);
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [clickCount]);
+
+  // 연락처 추가
+  const handleAddContact = () => {
+    if (!newContact.name.trim()) {
+      alert('이름을 입력해주세요!');
+      return;
+    }
+    if (!newContact.phone.trim()) {
+      alert('전화번호를 입력해주세요!');
+      return;
+    }
+
+    const contact = {
+      id: Date.now(),
+      name: newContact.name,
+      phone: newContact.phone,
+      relationship: newContact.relationship,
+      priority: contacts.length + 1,
+      createdAt: new Date().toLocaleString('ko-KR')
+    };
+
+    setContacts([...contacts, contact]);
+    setNewContact({ name: '', phone: '', relationship: '가족' });
+    setShowContactForm(false);
+    alert(`✅ ${contact.name}님이 추가되었습니다!`);
+  };
+
+  // 연락처 삭제
+  const handleDeleteContact = (id) => {
+    const contact = contacts.find(c => c.id === id);
+    
+    if (window.confirm(`${contact.name}님을 삭제하시겠습니까?`)) {
+      setContacts(contacts.filter(c => c.id !== id));
+      alert(`${contact.name}님이 삭제되었습니다.`);
+    }
+  };
+
+  // 입력 필드 변경
+  const handleInputChange = (field, value) => {
+    setNewContact({
+      ...newContact,
+      [field]: value
+    });
+  };
+
+  // 은밀 모드 활성화
+  const handleStealthMode = () => {
+    if (window.confirm('은밀 모드를 활성화하시겠습니까?\n(소리/진동 없이 비상 신호 발송)')) {
+      triggerEmergency('stealth');
+    }
+  };
+
+  return (
+    <div className="App">
+      {/* 헤더 */}
+      <header className="header">
+        <h1>🛡️ KeepMe</h1>
+        <p>나를 지켜주는 비상 연락 앱</p>
+      </header>
+
+      {/* 메인 컨텐츠 */}
+      <main className="main-content">
+        {/* 연락처 없을 때 경고 */}
+        {contacts.length === 0 && (
+          <div className="warning-box">
+            <span className="warning-icon">⚠️</span>
+            <div>
+              <strong>연락처를 추가해주세요 / Add Contacts</strong>
+              <p>먼저 비상시 연락할 사람을 추가해 주세요 / You need to add emergency contacts first</p>
+            </div>
+          </div>
+        )}
+
+        {/* 비상 활성화 방법 카드 */}
+        <div className="activation-methods">
+          <h2>🚨 비상 신호 활성화 방법</h2>
+          
+          <div className="methods-grid">
+            {/* 버튼 클릭 */}
+            <div className="method-card">
+              <div className="method-icon">👆</div>
+              <h3>버튼 클릭</h3>
+              <p>비상 연락하기 버튼을 눌러주세요</p>
+              <span className="method-badge active">활성화</span>
+            </div>
+
+            {/* 흔들기 */}
+            <div className={`method-card ${shakeEnabled ? 'enabled' : ''}`}>
+              <div className="method-icon">📱</div>
+              <h3>흔들기 감지</h3>
+              <p>휴대폰을 3번 빠르게 흔들기</p>
+              <button 
+                className={`toggle-button ${shakeEnabled ? 'on' : 'off'}`}
+                onClick={() => setShakeEnabled(!shakeEnabled)}
+              >
+                {shakeEnabled ? 'ON' : 'OFF'}
+              </button>
+              {shakeEnabled && shakeCount > 0 && (
+                <div className="shake-indicator">
+                  흔들기: {shakeCount}/3
+                </div>
+              )}
+            </div>
+
+            {/* 연속 클릭 */}
+            <div className="method-card">
+              <div className="method-icon">👇</div>
+              <h3>연속 클릭</h3>
+              <p>화면을 빠르게 5번 클릭</p>
+              <button 
+                className="quick-click-button"
+                onClick={handleQuickClick}
+              >
+                여기를 빠르게 클릭
+              </button>
+              {clickCount > 0 && (
+                <div className="click-indicator">
+                  클릭: {clickCount}/5
+                </div>
+              )}
+            </div>
+
+            {/* 은밀 모드 */}
+            <div className="method-card stealth">
+              <div className="method-icon">🤫</div>
+              <h3>은밀 모드</h3>
+              <p>조용히 비상 신호 발송</p>
+              <button 
+                className="stealth-button"
+                onClick={handleStealthMode}
+              >
+                은밀 모드 활성화
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 위치 정보 카드 */}
+        <div className="location-card">
+          <div className="location-header">
+            <h3>📍 현재 위치</h3>
+            <button 
+              className="refresh-button"
+              onClick={getCurrentLocation}
+              disabled={isLoadingLocation}
+            >
+              {isLoadingLocation ? '🔄 로딩 중...' : '🔄 새로고침'}
+            </button>
+          </div>
+
+          {locationError ? (
+            <div className="location-error">
+              <span className="error-icon">⚠️</span>
+              <p>{locationError}</p>
+              <button className="retry-button" onClick={getCurrentLocation}>
+                다시 시도
+              </button>
+            </div>
+          ) : location ? (
+            <div className="location-info">
+              <div className="location-row">
+                <span className="location-label">위도:</span>
+                <span className="location-value">{location.latitude.toFixed(6)}</span>
+              </div>
+              <div className="location-row">
+                <span className="location-label">경도:</span>
+                <span className="location-value">{location.longitude.toFixed(6)}</span>
+              </div>
+              <div className="location-row">
+                <span className="location-label">정확도:</span>
+                <span className="location-value">{Math.round(location.accuracy)}m</span>
+              </div>
+              <div className="location-row">
+                <span className="location-label">시간:</span>
+                <span className="location-value">{location.timestamp}</span>
+              </div>
+              <a 
+                href={location.mapUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="map-button"
+              >
+                🗺️ Google Maps에서 보기
+              </a>
+            </div>
+          ) : (
+            <div className="location-loading">
+              <div className="spinner"></div>
+              <p>위치 정보를 가져오는 중...</p>
+            </div>
+          )}
+        </div>
+
+        {/* 환영 박스 */}
+        <div className="welcome-box">
+          <h2>환영합니다!</h2>
+          <p>KeepMe는 위급 상황에서 당신을 지켜줍니다</p>
+          
+          {/* 비상 버튼 */}
+          <button 
+            className={`emergency-button ${isEmergency ? 'active' : ''}`}
+            onClick={handleEmergencyClick}
+            disabled={isEmergency}
+          >
+            {isEmergency ? (
+              <>
+                <span className="pulse"></span>
+                {emergencyStep === 1 && '🚨 준비 중...'}
+                {emergencyStep === 2 && '📞 발송 중...'}
+                {emergencyStep === 3 && '✅ 발송 완료!'}
+              </>
+            ) : (
+              <>📞 비상 연락하기</>
+            )}
+          </button>
+
+          {/* 상태 메시지 */}
+          {statusMessage && (
+            <div className={`status-message step-${emergencyStep}`}>
+              {statusMessage.split('\n').map((line, i) => (
+                <div key={i}>{line}</div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* 연락처 관리 섹션 */}
+        <div className="contacts-section">
+          <div className="section-header">
+            <h2>📞 비상 연락처 ({contacts.length}명)</h2>
+            <button 
+              className="add-button"
+              onClick={() => setShowContactForm(!showContactForm)}
+            >
+              {showContactForm ? '❌ 취소' : '➕ 추가'}
+            </button>
+          </div>
+
+          {/* 연락처 추가 폼 */}
+          {showContactForm && (
+            <div className="contact-form">
+              <h3>새 연락처 추가</h3>
+              
+              <div className="form-group">
+                <label>이름 *</label>
+                <input
+                  type="text"
+                  placeholder="예: 엄마, 아빠, 친구"
+                  value={newContact.name}
+                  onChange={(e) => handleInputChange('name', e.target.value)}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>전화번호 *</label>
+                <input
+                  type="tel"
+                  placeholder="예: 010-1234-5678"
+                  value={newContact.phone}
+                  onChange={(e) => handleInputChange('phone', e.target.value)}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>관계</label>
+                <select 
+                  value={newContact.relationship}
+                  onChange={(e) => handleInputChange('relationship', e.target.value)}
+                >
+                  <option value="가족">가족</option>
+                  <option value="친구">친구</option>
+                  <option value="직장동료">직장동료</option>
+                  <option value="이웃">이웃</option>
+                  <option value="기타">기타</option>
+                </select>
+              </div>
+
+              <button className="save-button" onClick={handleAddContact}>
+                💾 저장하기
+              </button>
+            </div>
+          )}
+
+          {/* 연락처 목록 */}
+          <div className="contacts-list">
+            {contacts.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-icon">📝</div>
+                <p className="empty-title">아직 비상 연락처가 없습니다</p>
+                <p className="empty-desc">➕ 추가 버튼을 눌러 연락처를 추가해주세요</p>
+              </div>
+            ) : (
+              contacts.map((contact) => (
+                <div key={contact.id} className="contact-card">
+                  <div className="contact-priority">#{contact.priority}</div>
+                  
+                  <div className="contact-info">
+                    <div className="contact-main">
+                      <span className="contact-name">{contact.name}</span>
+                      <span className="contact-badge">{contact.relationship}</span>
+                    </div>
+                    <div className="contact-phone">📱 {contact.phone}</div>
+                    <div className="contact-date">추가일: {contact.createdAt}</div>
+                  </div>
+
+                  <button 
+                    className="delete-button"
+                    onClick={() => handleDeleteContact(contact.id)}
+                  >
+                    🗑️ 삭제
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* 기능 카드들 */}
+        <div className="features">
+          <div className="feature-card completed">
+            <div className="feature-icon">📱</div>
+            <h3>흔들기 감지</h3>
+            <p>휴대폰을 흔들어 비상 신호</p>
+            <span className="feature-status completed">✅ 완료</span>
+          </div>
+          
+          <div className="feature-card completed">
+            <div className="feature-icon">📍</div>
+            <h3>위치 공유</h3>
+            <p>실시간으로 내 위치 전송</p>
+            <span className="feature-status completed">✅ 완료</span>
+          </div>
+          
+          <div className="feature-card completed">
+            <div className="feature-icon">🤫</div>
+            <h3>은밀 모드</h3>
+            <p>조용히 도움 요청</p>
+            <span className="feature-status completed">✅ 완료</span>
+          </div>
+        </div>
+      </main>
+
+      {/* 푸터 */}
+      <footer className="footer">
+        <p>© 2025 KeepMe - Always Keeping You Safe</p>
+      </footer>
+    </div>
+  );
+}
+
+export default App;

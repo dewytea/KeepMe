@@ -44,6 +44,12 @@ export default function Home() {
     relationship: "",
     priority: "normal" as "high" | "normal" | "low",
   });
+  const [shakeEnabled, setShakeEnabled] = useState(false);
+  const [shakeCount, setShakeCount] = useState(0);
+  const [clickCount, setClickCount] = useState(0);
+  const [lastClickTime, setLastClickTime] = useState(0);
+  const [activationSource, setActivationSource] = useState<'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth'>('button');
+  
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
 
@@ -152,13 +158,72 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (!shakeEnabled) return;
+
+    let lastX = 0, lastY = 0, lastZ = 0;
+    const shakeThreshold = 15;
+
+    const handleMotion = (event: DeviceMotionEvent) => {
+      const accel = event.accelerationIncludingGravity;
+      if (!accel || !accel.x || !accel.y || !accel.z) return;
+
+      const { x, y, z } = accel;
+      
+      if (lastX !== 0 || lastY !== 0 || lastZ !== 0) {
+        const deltaX = Math.abs(x - lastX);
+        const deltaY = Math.abs(y - lastY);
+        const deltaZ = Math.abs(z - lastZ);
+        
+        if (deltaX + deltaY + deltaZ > shakeThreshold) {
+          setShakeCount(prev => {
+            const newCount = prev + 1;
+            if (newCount >= 3 && !isEmergencyActive && contacts && contacts.length > 0) {
+              startEmergencyCountdown('shake');
+              return 0;
+            }
+            return newCount;
+          });
+        }
+      }
+      
+      lastX = x;
+      lastY = y;
+      lastZ = z;
+    };
+
+    window.addEventListener('devicemotion', handleMotion);
+    
+    return () => {
+      window.removeEventListener('devicemotion', handleMotion);
+    };
+  }, [shakeEnabled, isEmergencyActive, contacts]);
+
+  useEffect(() => {
+    if (shakeCount > 0) {
+      const timer = setTimeout(() => {
+        setShakeCount(0);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [shakeCount]);
+
+  useEffect(() => {
+    if (clickCount > 0) {
+      const timer = setTimeout(() => {
+        setClickCount(0);
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [clickCount]);
+
+  useEffect(() => {
     if (countdown !== null && countdown > 0) {
       const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
       return () => clearTimeout(timer);
     } else if (countdown === 0) {
-      triggerEmergency();
+      triggerEmergency(activationSource);
     }
-  }, [countdown]);
+  }, [countdown, activationSource]);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -192,7 +257,7 @@ export default function Home() {
           finalTranscript.includes('emergency') ||
           finalTranscript.includes('비상')
         ) {
-          startEmergencyCountdown();
+          startEmergencyCountdown('voice');
           setIsListening(false);
           recognition.stop();
         }
@@ -219,7 +284,10 @@ export default function Home() {
     };
   }, [isListening]);
 
-  const startEmergencyCountdown = () => {
+  const startEmergencyCountdown = (source: 'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth' = 'button') => {
+    if (countdown !== null) return;
+    
+    setActivationSource(source);
     setCountdown(3);
     getCurrentLocation();
   };
@@ -232,25 +300,37 @@ export default function Home() {
     });
   };
 
-  const triggerEmergency = async () => {
+  const triggerEmergency = async (source: 'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth' = 'button') => {
     setIsEmergencyActive(true);
     setCountdown(null);
 
     const contactIds = contacts?.map(c => c.id) || [];
     const contactNames = contacts?.map(c => c.name) || [];
+    const isSilent = source === 'stealth' || isStealthMode;
 
     setEmergencyStep(1);
-    setStatusMessage(
-      contactNames.length > 0
-        ? `🚨 ${contactNames[0]}님에게 비상 신호 준비 중... / Preparing emergency signal to ${contactNames[0]}`
-        : '🚨 비상 신호 준비 중... / Preparing emergency signal'
-    );
+    if (!isSilent) {
+      const sourceText = {
+        'button': '버튼으로',
+        'voice': '음성으로',
+        'shake': '흔들기로',
+        'rapidClick': '연속 클릭으로',
+        'stealth': '은밀 모드로'
+      };
+      setStatusMessage(
+        contactNames.length > 0
+          ? `🚨 ${sourceText[source]} ${contactNames[0]}님에게 비상 신호 준비 중... / Preparing emergency signal to ${contactNames[0]}`
+          : `🚨 ${sourceText[source]} 비상 신호 준비 중... / Preparing emergency signal`
+      );
+    }
 
     setTimeout(() => {
       setEmergencyStep(2);
-      setStatusMessage(
-        `📞 ${contactIds.length}명에게 비상 연락 발송 중... / Sending alert to ${contactIds.length} contacts`
-      );
+      if (!isSilent) {
+        setStatusMessage(
+          `📞 ${contactIds.length}명에게 비상 연락 발송 중... / Sending alert to ${contactIds.length} contacts`
+        );
+      }
     }, 1000);
 
     setTimeout(async () => {
@@ -259,31 +339,41 @@ export default function Home() {
           latitude: location?.latitude.toString(),
           longitude: location?.longitude.toString(),
           locationName: location ? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}` : undefined,
-          alertType: isStealthMode ? "stealth" : "emergency",
-          isStealth: isStealthMode,
+          alertType: isSilent ? "stealth" : source,
+          isStealth: isSilent,
           contactIds,
         });
 
         setEmergencyStep(3);
-        const names = contactNames.join(', ') || '연락처';
-        setStatusMessage(
-          names !== '연락처'
-            ? `✅ ${names}님에게 비상 연락이 발송되었습니다! / Emergency alert sent to ${names}!`
-            : `✅ 비상 연락이 발송되었습니다! / Emergency alert sent!`
-        );
+        if (!isSilent) {
+          const names = contactNames.join(', ') || '연락처';
+          setStatusMessage(
+            names !== '연락처'
+              ? `✅ ${names}님에게 비상 연락이 발송되었습니다! / Emergency alert sent to ${names}!`
+              : `✅ 비상 연락이 발송되었습니다! / Emergency alert sent!`
+          );
 
-        toast({
-          title: isStealthMode ? "알림 전송됨 / Sent" : "긴급 연락 전송됨 / Emergency Alert Sent",
-          description: `등록된 ${contactIds.length}명의 연락처에 긴급 알림이 전송되었습니다 / Alert sent to ${contactIds.length} emergency contacts`,
-          variant: "default",
-        });
+          toast({
+            title: "긴급 연락 전송됨 / Emergency Alert Sent",
+            description: `등록된 ${contactIds.length}명의 연락처에 긴급 알림이 전송되었습니다 / Alert sent to ${contactIds.length} emergency contacts`,
+            variant: "default",
+          });
+        } else {
+          toast({
+            title: "알림 전송됨 / Sent",
+            description: `${contactIds.length}명에게 조용히 전송 / Sent silently to ${contactIds.length} contacts`,
+            variant: "default",
+          });
+        }
       } catch (error) {
         console.error("Error sending alert:", error);
-        toast({
-          title: "오류 / Error",
-          description: "긴급 알림 전송에 실패했습니다 / Failed to send emergency alert",
-          variant: "destructive",
-        });
+        if (!isSilent) {
+          toast({
+            title: "오류 / Error",
+            description: "긴급 알림 전송에 실패했습니다 / Failed to send emergency alert",
+            variant: "destructive",
+          });
+        }
         setEmergencyStep(0);
         setStatusMessage("");
       }
@@ -293,6 +383,8 @@ export default function Home() {
       setIsEmergencyActive(false);
       setEmergencyStep(0);
       setStatusMessage("");
+      setShakeCount(0);
+      setClickCount(0);
     }, 6000);
   };
 
@@ -320,6 +412,44 @@ export default function Home() {
   const handleDeleteContact = (id: string, name: string) => {
     if (confirm(`${name}님을 삭제하시겠습니까? / Delete ${name}?`)) {
       deleteContactMutation.mutate(id);
+    }
+  };
+
+  const handleRapidClick = () => {
+    if (isEmergencyActive || !contacts || contacts.length === 0) return;
+
+    const now = Date.now();
+    
+    if (now - lastClickTime < 1000) {
+      setClickCount(prev => {
+        const newCount = prev + 1;
+        if (newCount >= 5) {
+          startEmergencyCountdown('rapidClick');
+          return 0;
+        }
+        return newCount;
+      });
+    } else {
+      setClickCount(1);
+    }
+    
+    setLastClickTime(now);
+  };
+
+  const handleStealthMode = () => {
+    if (!contacts || contacts.length === 0) {
+      toast({
+        title: "연락처 없음 / No Contacts",
+        description: "먼저 비상 연락처를 추가해주세요 / Please add emergency contacts first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (confirm('은밀 모드를 활성화하시겠습니까?\n(소리/진동 없이 비상 신호 발송) / Activate stealth mode?\n(Silent emergency signal)')) {
+      setIsStealthMode(true);
+      startEmergencyCountdown('stealth');
+      setTimeout(() => setIsStealthMode(false), 7000);
     }
   };
 
@@ -415,7 +545,7 @@ export default function Home() {
           </p>
 
           <button
-            onClick={startEmergencyCountdown}
+            onClick={() => startEmergencyCountdown('button')}
             disabled={countdown !== null || isEmergencyActive || !hasContacts}
             style={{
               background: isStealthMode 
@@ -456,6 +586,91 @@ export default function Home() {
             </div>
           )}
 
+        </div>
+
+        {/* 비상 활성화 방법 카드 */}
+        <div className="mb-10 rounded-2xl bg-white p-8 shadow-xl">
+          <h2 className="mb-6 text-center text-2xl font-bold text-[#667eea]">
+            🚨 비상 신호 활성화 방법 / Emergency Activation Methods
+          </h2>
+          
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {/* 버튼 클릭 */}
+            <Card className="p-6 text-center">
+              <div className="mb-4 text-5xl">👆</div>
+              <h3 className="mb-2 text-lg font-bold">버튼 클릭</h3>
+              <p className="mb-4 text-sm text-gray-600">
+                비상 연락하기 버튼을 눌러주세요
+              </p>
+              <Badge variant="default" className="bg-green-500">활성화 / Active</Badge>
+            </Card>
+
+            {/* 흔들기 감지 */}
+            <Card className={cn("p-6 text-center", shakeEnabled && "border-2 border-[#667eea]")}>
+              <div className="mb-4 text-5xl">📱</div>
+              <h3 className="mb-2 text-lg font-bold">흔들기 감지</h3>
+              <p className="mb-4 text-sm text-gray-600">
+                휴대폰을 3번 빠르게 흔들기
+              </p>
+              <Button
+                variant={shakeEnabled ? "default" : "outline"}
+                onClick={() => setShakeEnabled(!shakeEnabled)}
+                className="w-full"
+                data-testid="button-toggle-shake"
+              >
+                {shakeEnabled ? "ON" : "OFF"}
+              </Button>
+              {shakeEnabled && shakeCount > 0 && (
+                <Badge variant="secondary" className="mt-3">
+                  흔들기: {shakeCount}/3
+                </Badge>
+              )}
+            </Card>
+
+            {/* 연속 클릭 */}
+            <Card className="p-6 text-center">
+              <div className="mb-4 text-5xl">👇</div>
+              <h3 className="mb-2 text-lg font-bold">연속 클릭</h3>
+              <p className="mb-4 text-sm text-gray-600">
+                화면을 빠르게 5번 클릭
+              </p>
+              <Button
+                variant="outline"
+                onClick={handleRapidClick}
+                className="w-full"
+                data-testid="button-rapid-click"
+              >
+                여기를 빠르게 클릭
+              </Button>
+              {clickCount > 0 && (
+                <Badge variant="secondary" className="mt-3">
+                  클릭: {clickCount}/5
+                </Badge>
+              )}
+            </Card>
+
+            {/* 은밀 모드 */}
+            <Card className={cn("p-6 text-center", isStealthMode && "border-2 border-purple-500")}>
+              <div className="mb-4 text-5xl">🤫</div>
+              <h3 className="mb-2 text-lg font-bold">은밀 모드</h3>
+              <p className="mb-4 text-sm text-gray-600">
+                조용히 비상 신호 발송
+              </p>
+              <Button
+                variant={isStealthMode ? "default" : "outline"}
+                onClick={handleStealthMode}
+                className="w-full bg-purple-600 hover:bg-purple-700"
+                data-testid="button-stealth-mode"
+              >
+                은밀 모드 활성화
+              </Button>
+              {isStealthMode && (
+                <Badge variant="secondary" className="mt-3 bg-purple-100">
+                  활성 중...
+                </Badge>
+              )}
+            </Card>
+          </div>
         </div>
 
         <div className="mb-10 rounded-2xl bg-white p-8 shadow-xl">

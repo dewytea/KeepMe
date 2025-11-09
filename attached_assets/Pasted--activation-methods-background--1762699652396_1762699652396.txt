@@ -1,0 +1,182 @@
+/* ==================== 비상 활성화 방법 카드 ==================== */
+
+.activation-methods {
+  background: white;
+  padding: 35px;
+  border-radius: 20px;
+  margin-bottom: 30px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+}
+
+.activation-methods h2 {
+  color: #667eea;
+  font-size: 1.8em;
+  font-weight: 700;
+  margin-bottom: 25px;
+  text-align: center;
+}
+
+.methods-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.method-card {
+  background: linear-gradient(135deg, #f8f9ff 0%, #ffffff 100%);
+  padding: 25px;
+  border-radius: 16px;
+  text-align: center;
+  border: 2px solid #e8eaff;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.method-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+  border-color: #667eea;
+}
+
+.method-card.enabled {
+  border-color: #84fab0;
+  background: linear-gradient(135deg, #f0fff4 0%, #ffffff 100%);
+}
+
+.method-card.stealth {
+  border-color: #ffa726;
+  background: linear-gradient(135deg, #fff8e1 0%, #ffffff 100%);
+}
+
+.method-icon {
+  font-size: 3em;
+  margin-bottom: 15px;
+}
+
+.method-card h3 {
+  color: #333;
+  font-size: 1.3em;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.method-card p {
+  color: #666;
+  font-size: 0.95em;
+  margin-bottom: 15px;
+  line-height: 1.5;
+}
+
+.method-badge {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+.method-badge.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+/* 토글 버튼 */
+.toggle-button {
+  padding: 10px 28px;
+  border: none;
+  border-radius: 25px;
+  font-size: 1em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.toggle-button.on {
+  background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+  color: white;
+}
+
+.toggle-button.off {
+  background: #f0f0f0;
+  color: #999;
+}
+
+.toggle-button:hover {
+  transform: scale(1.05);
+}
+
+/* 흔들기/클릭 인디케이터 */
+.shake-indicator,
+.click-indicator {
+  margin-top: 12px;
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 20px;
+  font-size: 0.9em;
+  font-weight: 600;
+  animation: pulse-indicator 0.6s ease-in-out infinite;
+}
+
+@keyframes pulse-indicator {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.9;
+  }
+}
+
+/* 빠른 클릭 버튼 */
+.quick-click-button {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 1em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.quick-click-button:active {
+  transform: scale(0.95);
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+}
+
+/* 은밀 모드 버튼 */
+.stealth-button {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, #ffa726 0%, #fb8c00 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 1em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(255, 167, 38, 0.3);
+}
+
+.stealth-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(255, 167, 38, 0.4);
+}
+
+/* 반응형 - 활성화 방법 */
+@media (max-width: 768px) {
+  .methods-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .activation-methods {
+    padding: 25px 20px;
+  }
+}
