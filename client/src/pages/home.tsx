@@ -53,6 +53,8 @@ export default function Home() {
   const recognitionRef = useRef<any>(null);
   const countdownActiveRef = useRef(false);
   const activationSourceRef = useRef<'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth'>('button');
+  const emergencyTimeoutsRef = useRef<NodeJS.Timeout[]>([]);
+  const isEmergencyActiveRef = useRef(false);
   const { toast } = useToast();
 
   const { data: contacts } = useQuery<EmergencyContact[]>({
@@ -319,6 +321,9 @@ export default function Home() {
   };
 
   const finalizeEmergency = () => {
+    emergencyTimeoutsRef.current.forEach(timeout => clearTimeout(timeout));
+    emergencyTimeoutsRef.current = [];
+    isEmergencyActiveRef.current = false;
     countdownActiveRef.current = false;
     activationSourceRef.current = 'button';
     setIsEmergencyActive(false);
@@ -347,12 +352,23 @@ export default function Home() {
     });
   };
 
+  const cancelEmergency = () => {
+    finalizeEmergency();
+    toast({
+      title: "비상 신호 취소됨 / Emergency Cancelled",
+      description: "비상 연락이 취소되었습니다 / Emergency alert has been cancelled",
+      variant: "default",
+    });
+  };
+
   const triggerEmergency = async (source: 'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth' = 'button') => {
     activationSourceRef.current = source;
     setActivationSource(source);
     setIsEmergencyActive(true);
+    isEmergencyActiveRef.current = true;
     countdownActiveRef.current = false;
     setCountdown(null);
+    emergencyTimeoutsRef.current = [];
 
     const contactIds = contacts?.map(c => c.id) || [];
     const contactNames = contacts?.map(c => c.name) || [];
@@ -379,7 +395,7 @@ export default function Home() {
       );
     }
 
-    setTimeout(() => {
+    const timeout1 = setTimeout(() => {
       setEmergencyStep(2);
       if (!isSilent) {
         setStatusMessage(
@@ -387,8 +403,9 @@ export default function Home() {
         );
       }
     }, 1000);
+    emergencyTimeoutsRef.current.push(timeout1);
 
-    setTimeout(async () => {
+    const timeout2 = setTimeout(async () => {
       try {
         await createAlertMutation.mutateAsync({
           latitude: location?.latitude.toString(),
@@ -398,6 +415,10 @@ export default function Home() {
           isStealth: isSilent,
           contactIds,
         });
+
+        if (!isEmergencyActiveRef.current) {
+          return;
+        }
 
         setEmergencyStep(3);
         if (!isSilent) {
@@ -421,9 +442,10 @@ export default function Home() {
           });
         }
         
-        setTimeout(() => {
+        const timeout3 = setTimeout(() => {
           finalizeEmergency();
         }, 3000);
+        emergencyTimeoutsRef.current.push(timeout3);
       } catch (error) {
         console.error("Error sending alert:", error);
         if (!isSilent) {
@@ -436,6 +458,7 @@ export default function Home() {
         finalizeEmergency();
       }
     }, 3000);
+    emergencyTimeoutsRef.current.push(timeout2);
   };
 
   const handleAddContact = () => {
@@ -634,6 +657,19 @@ export default function Home() {
             >
               {statusMessage}
             </div>
+          )}
+
+          {isEmergencyActive && (
+            <Button
+              variant="destructive"
+              size="lg"
+              onClick={cancelEmergency}
+              className="mt-6"
+              data-testid="button-cancel-emergency"
+            >
+              <X className="mr-2 h-5 w-5" />
+              비상 신호 취소 / Cancel Emergency
+            </Button>
           )}
 
         </div>
