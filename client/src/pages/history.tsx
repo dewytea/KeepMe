@@ -1,12 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState, useMemo } from "react";
 import type { EmergencyAlert, EmergencyContact } from "@shared/schema";
-import { Shield, MapPin, Clock, Users, AlertCircle, Loader2, Eye, EyeOff } from "lucide-react";
+import { Shield, MapPin, Clock, Users, AlertCircle, Loader2, Eye, EyeOff, Filter, ArrowUpDown, MousePointer, Mic, Smartphone, Zap, Hand } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
+type FilterType = "all" | "button" | "voice" | "shake" | "rapidClick" | "stealth";
+type SortOrder = "newest" | "oldest";
+
 export default function History() {
+  const [filter, setFilter] = useState<FilterType>("all");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
+
   const { data: alerts, isLoading: alertsLoading } = useQuery<EmergencyAlert[]>({
     queryKey: ["/api/alerts"],
   });
@@ -24,16 +32,69 @@ export default function History() {
 
   const getAlertTypeLabel = (alertType: string) => {
     switch (alertType) {
-      case "emergency":
-        return "긴급 상황 / Emergency";
+      case "button":
+        return "버튼 클릭 / Button Click";
       case "stealth":
         return "은밀 모드 / Stealth Mode";
       case "voice":
         return "음성 활성화 / Voice Activated";
+      case "shake":
+        return "흔들기 감지 / Shake Detection";
+      case "rapidClick":
+        return "연속 클릭 / Rapid Click";
+      case "emergency":
+        return "긴급 상황 / Emergency";
       default:
         return alertType;
     }
   };
+
+  const getAlertTypeIcon = (alertType: string) => {
+    switch (alertType) {
+      case "button":
+        return MousePointer;
+      case "voice":
+        return Mic;
+      case "shake":
+        return Smartphone;
+      case "rapidClick":
+        return Zap;
+      case "stealth":
+        return EyeOff;
+      default:
+        return AlertCircle;
+    }
+  };
+
+  const filteredAndSortedAlerts = useMemo(() => {
+    if (!alerts) return [];
+
+    let filtered = alerts;
+    if (filter !== "all") {
+      filtered = alerts.filter(alert => alert.alertType === filter);
+    }
+
+    const sorted = [...filtered].sort((a, b) => {
+      const dateA = new Date(a.triggeredAt).getTime();
+      const dateB = new Date(b.triggeredAt).getTime();
+      return sortOrder === "newest" ? dateB - dateA : dateA - dateB;
+    });
+
+    return sorted;
+  }, [alerts, filter, sortOrder]);
+
+  const filterOptions: { value: FilterType; label: string; count: number }[] = useMemo(() => {
+    if (!alerts) return [];
+
+    return [
+      { value: "all", label: "전체 / All", count: alerts.length },
+      { value: "button", label: "버튼 / Button", count: alerts.filter(a => a.alertType === "button").length },
+      { value: "voice", label: "음성 / Voice", count: alerts.filter(a => a.alertType === "voice").length },
+      { value: "shake", label: "흔들기 / Shake", count: alerts.filter(a => a.alertType === "shake").length },
+      { value: "rapidClick", label: "연속 클릭 / Rapid", count: alerts.filter(a => a.alertType === "rapidClick").length },
+      { value: "stealth", label: "은밀 / Stealth", count: alerts.filter(a => a.alertType === "stealth").length },
+    ];
+  }, [alerts]);
 
   return (
     <div className="min-h-screen pb-20">
@@ -67,8 +128,65 @@ export default function History() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {alerts.map((alert, index) => {
+          <>
+            {/* Filters and Sort */}
+            <div className="mb-6 space-y-4">
+              {/* Filter Buttons */}
+              <div className="rounded-2xl bg-white p-4 shadow-lg">
+                <div className="mb-3 flex items-center gap-2">
+                  <Filter className="h-4 w-4 text-[#667eea]" />
+                  <h3 className="text-sm font-semibold text-[#667eea]">
+                    필터 / Filter
+                  </h3>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {filterOptions.map((option) => (
+                    <Button
+                      key={option.value}
+                      size="sm"
+                      variant={filter === option.value ? "default" : "outline"}
+                      onClick={() => setFilter(option.value)}
+                      className={cn(
+                        filter === option.value &&
+                          "bg-gradient-to-r from-[#667eea] to-[#764ba2] text-white hover:from-[#667eea]/90 hover:to-[#764ba2]/90"
+                      )}
+                      data-testid={`button-filter-${option.value}`}
+                    >
+                      {option.label} ({option.count})
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Sort Toggle */}
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSortOrder(prev => prev === "newest" ? "oldest" : "newest")}
+                  className="gap-2"
+                  data-testid="button-sort-toggle"
+                >
+                  <ArrowUpDown className="h-4 w-4" />
+                  {sortOrder === "newest" ? "최신순 / Newest" : "오래된순 / Oldest"}
+                </Button>
+              </div>
+            </div>
+
+            {/* Alert List */}
+            {filteredAndSortedAlerts.length === 0 ? (
+              <div className="rounded-2xl bg-white p-12 text-center shadow-lg">
+                <AlertCircle className="mx-auto mb-4 h-12 w-12 text-gray-400" />
+                <h3 className="mb-2 text-lg font-semibold text-[#667eea]">
+                  필터와 일치하는 알림 없음
+                </h3>
+                <p className="text-sm text-gray-600">
+                  No alerts match the selected filter
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredAndSortedAlerts.map((alert, index) => {
               const contactNames = getContactNames(alert.contactIds);
               const hasLocation = alert.latitude && alert.longitude;
 
@@ -185,6 +303,8 @@ export default function History() {
               );
             })}
           </div>
+        )}
+      </>
         )}
       </main>
     </div>
