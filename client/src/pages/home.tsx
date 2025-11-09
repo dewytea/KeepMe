@@ -51,6 +51,8 @@ export default function Home() {
   const [activationSource, setActivationSource] = useState<'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth'>('button');
   
   const recognitionRef = useRef<any>(null);
+  const countdownActiveRef = useRef(false);
+  const activationSourceRef = useRef<'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth'>('button');
   const { toast } = useToast();
 
   const { data: contacts } = useQuery<EmergencyContact[]>({
@@ -221,9 +223,9 @@ export default function Home() {
       const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
       return () => clearTimeout(timer);
     } else if (countdown === 0) {
-      triggerEmergency(activationSource);
+      triggerEmergency(activationSourceRef.current);
     }
-  }, [countdown, activationSource]);
+  }, [countdown]);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -284,16 +286,29 @@ export default function Home() {
     };
   }, [isListening]);
 
+  const finalizeEmergency = () => {
+    countdownActiveRef.current = false;
+    activationSourceRef.current = 'button';
+    setIsEmergencyActive(false);
+    setCountdown(null);
+    setEmergencyStep(0);
+    setStatusMessage('');
+    setShakeCount(0);
+    setClickCount(0);
+  };
+
   const startEmergencyCountdown = (source: 'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth' = 'button') => {
-    if (countdown !== null) return;
+    if (countdownActiveRef.current || isEmergencyActive || !contacts?.length) return;
     
+    countdownActiveRef.current = true;
+    activationSourceRef.current = source;
     setActivationSource(source);
     setCountdown(3);
     getCurrentLocation();
   };
 
   const cancelCountdown = () => {
-    setCountdown(null);
+    finalizeEmergency();
     toast({
       title: isStealthMode ? "취소됨 / Cancelled" : "긴급 알림 취소됨 / Emergency Cancelled",
       description: "긴급 연락이 취소되었습니다 / Emergency alert has been cancelled",
@@ -301,7 +316,10 @@ export default function Home() {
   };
 
   const triggerEmergency = async (source: 'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth' = 'button') => {
+    activationSourceRef.current = source;
+    setActivationSource(source);
     setIsEmergencyActive(true);
+    countdownActiveRef.current = false;
     setCountdown(null);
 
     const contactIds = contacts?.map(c => c.id) || [];
@@ -365,6 +383,10 @@ export default function Home() {
             variant: "default",
           });
         }
+        
+        setTimeout(() => {
+          finalizeEmergency();
+        }, 3000);
       } catch (error) {
         console.error("Error sending alert:", error);
         if (!isSilent) {
@@ -374,18 +396,9 @@ export default function Home() {
             variant: "destructive",
           });
         }
-        setEmergencyStep(0);
-        setStatusMessage("");
+        finalizeEmergency();
       }
     }, 3000);
-
-    setTimeout(() => {
-      setIsEmergencyActive(false);
-      setEmergencyStep(0);
-      setStatusMessage("");
-      setShakeCount(0);
-      setClickCount(0);
-    }, 6000);
   };
 
   const handleAddContact = () => {
