@@ -286,6 +286,38 @@ export default function Home() {
     };
   }, [isListening]);
 
+  const playAlertSound = () => {
+    try {
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator.frequency.value = 800;
+      oscillator.type = 'sine';
+      
+      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+      
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.5);
+    } catch (error) {
+      console.error('Failed to play alert sound:', error);
+    }
+  };
+
+  const playVibration = () => {
+    try {
+      if (navigator.vibrate) {
+        navigator.vibrate([200, 100, 200, 100, 200]);
+      }
+    } catch (error) {
+      console.error('Failed to play vibration:', error);
+    }
+  };
+
   const finalizeEmergency = () => {
     countdownActiveRef.current = false;
     activationSourceRef.current = 'button';
@@ -325,6 +357,11 @@ export default function Home() {
     const contactIds = contacts?.map(c => c.id) || [];
     const contactNames = contacts?.map(c => c.name) || [];
     const isSilent = source === 'stealth' || isStealthMode;
+
+    if (!isSilent) {
+      playAlertSound();
+      playVibration();
+    }
 
     setEmergencyStep(1);
     if (!isSilent) {
