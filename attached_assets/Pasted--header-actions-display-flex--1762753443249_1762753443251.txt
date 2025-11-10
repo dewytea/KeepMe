@@ -1,0 +1,494 @@
+/* ==================== 헤더 액션 버튼들 ==================== */
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 15px;
+  flex-wrap: wrap;
+}
+
+.history-toggle {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.95em;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.history-toggle:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+}
+
+.cancel-button {
+  background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.95em;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+  animation: pulse-cancel 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-cancel {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+.cancel-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(255, 107, 107, 0.4);
+}
+
+/* ==================== 히스토리 패널 ==================== */
+
+.history-panel {
+  background: white;
+  border-radius: 20px;
+  padding: 30px;
+  margin-bottom: 30px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+  border: 3px solid #667eea;
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid #f0f0f0;
+}
+
+.history-header h2 {
+  color: #667eea;
+  font-size: 1.8em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.history-header > div {
+  display: flex;
+  gap: 10px;
+}
+
+.clear-history-button {
+  background: #ff6b6b;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.9em;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.clear-history-button:hover {
+  background: #ff5252;
+  transform: scale(1.05);
+}
+
+.close-button {
+  background: #f0f0f0;
+  color: #666;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.9em;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.close-button:hover {
+  background: #e0e0e0;
+}
+
+/* 히스토리 목록 */
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.history-item {
+  background: linear-gradient(135deg, #f8f9ff 0%, #ffffff 100%);
+  padding: 20px;
+  border-radius: 15px;
+  border: 2px solid #e8eaff;
+  display: flex;
+  gap: 15px;
+  transition: all 0.3s ease;
+}
+
+.history-item:hover {
+  transform: translateX(5px);
+  box-shadow: 0 5px 20px rgba(102, 126, 234, 0.1);
+  border-color: #667eea;
+}
+
+.history-item.resend {
+  border-color: #84fab0;
+  background: linear-gradient(135deg, #f0fff4 0%, #ffffff 100%);
+}
+
+.history-icon {
+  font-size: 2.5em;
+  flex-shrink: 0;
+}
+
+.history-info {
+  flex: 1;
+}
+
+.history-title {
+  font-size: 1.2em;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-method {
+  background: #667eea;
+  color: white;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.7em;
+  font-weight: 600;
+}
+
+.history-time {
+  color: #999;
+  font-size: 0.9em;
+  margin-bottom: 10px;
+}
+
+.history-contacts {
+  color: #666;
+  font-size: 1em;
+  margin-bottom: 8px;
+}
+
+.history-location {
+  display: inline-block;
+  color: #667eea;
+  text-decoration: none;
+  font-size: 0.95em;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.history-location:hover {
+  color: #5568d3;
+  transform: translateX(3px);
+}
+
+.empty-history {
+  text-align: center;
+  padding: 60px 20px;
+  color: #999;
+  font-size: 1.1em;
+}
+
+/* ==================== 자동 재알림 배너 ==================== */
+
+.auto-resend-banner {
+  background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+  padding: 20px 25px;
+  border-radius: 15px;
+  margin-bottom: 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 8px 25px rgba(132, 250, 176, 0.3);
+  animation: slide-down 0.5s ease;
+}
+
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.banner-content {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: white;
+}
+
+.banner-icon {
+  font-size: 2em;
+  animation: rotate-icon 2s linear infinite;
+}
+
+@keyframes rotate-icon {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.banner-content strong {
+  font-size: 1.2em;
+  display: block;
+  margin-bottom: 5px;
+}
+
+.banner-content p {
+  font-size: 0.95em;
+  margin: 0;
+  opacity: 0.9;
+}
+
+.banner-cancel {
+  background: white;
+  color: #ff6b6b;
+  border: none;
+  padding: 10px 25px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 1em;
+  font-weight: 700;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.3);
+}
+
+.banner-cancel:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(255, 255, 255, 0.4);
+}
+
+/* ==================== 버전 정보 ==================== */
+
+.version {
+  margin-top: 5px;
+  font-size: 0.85em;
+  color: #999;
+}
+
+/* ==================== 반응형 - 히스토리 & 배너 ==================== */
+
+@media (max-width: 768px) {
+  .history-panel {
+    padding: 20px;
+  }
+
+  .history-header {
+    flex-direction: column;
+    gap: 15px;
+    align-items: stretch;
+  }
+
+  .history-header > div {
+    width: 100%;
+  }
+
+  .clear-history-button,
+  .close-button {
+    width: 48%;
+  }
+
+  .history-item {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .history-icon {
+    font-size: 3em;
+  }
+
+  .auto-resend-banner {
+    flex-direction: column;
+    gap: 15px;
+    text-align: center;
+  }
+
+  .banner-content {
+    flex-direction: column;
+  }
+
+  .banner-cancel {
+    width: 100%;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .history-toggle,
+  .cancel-button {
+    flex: 1;
+  }
+}
+
+/* ==================== 스크롤바 스타일 ==================== */
+
+.history-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.history-list::-webkit-scrollbar-track {
+  background: #f0f0f0;
+  border-radius: 10px;
+}
+
+.history-list::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 10px;
+}
+
+.history-list::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #5568d3 0%, #663a91 100%);
+}
+
+/* ==================== 기능 카드 그리드 업데이트 ==================== */
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+/* ==================== 애니메이션 추가 ==================== */
+
+@keyframes bounce-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.history-item {
+  animation: bounce-in 0.4s ease;
+}
+
+/* ==================== 인쇄 스타일 ==================== */
+
+@media print {
+  .header-actions,
+  .add-button,
+  .delete-button,
+  .emergency-button,
+  .refresh-button,
+  .banner-cancel {
+    display: none;
+  }
+
+  .history-panel,
+  .contacts-section {
+    page-break-inside: avoid;
+  }
+}
+```
+
+---
+
+## **🎉 완성! 이제 테스트해볼게요!**
+
+**Run 버튼** 클릭 후 다음을 확인해보세요:
+
+### **1. 헤더 버튼 확인**
+- 📜 히스토리 버튼 보이나요?
+- 개수 표시되나요?
+
+### **2. 비상 버튼 클릭**
+- 비상 신호 발동
+- 소리 들리나요? (비프음)
+- 진동 작동하나요? (모바일)
+
+### **3. 히스토리 확인**
+- 📜 히스토리 버튼 클릭
+- 히스토리 패널이 열리나요?
+- 기록이 보이나요?
+
+### **4. 자동 재알림 배너**
+- 비상 신호 후 초록색 배너가 나타나나요?
+- "자동 재알림 활성화" 메시지?
+- 취소 버튼 작동하나요?
+
+### **5. 데이터 저장 테스트**
+- 연락처 추가
+- 페이지 새로고침 (F5)
+- 연락처가 남아있나요?
+
+---
+
+## **📚 최종 기능 목록**
+
+### ✅ **핵심 기능 (100% 완성)**
+1. **비상 연락 시스템**
+   - 버튼 클릭
+   - 흔들기 감지
+   - 연속 클릭
+   - 은밀 모드
+
+2. **연락처 관리**
+   - 추가/삭제
+   - 우선순위
+   - LocalStorage 저장
+
+3. **위치 추적**
+   - GPS 위치
+   - Google Maps 연동
+   - 실시간 업데이트
+
+4. **히스토리 시스템**
+   - 모든 비상 신호 기록
+   - 재알림 기록
+   - 위치 정보 포함
+
+5. **자동 재알림**
+   - 3분 간격 재발송
+   - 횟수 카운트
+   - 취소 기능
+
+6. **알림 & 피드백**
+   - 경고음
+   - 진동
+   - 시각적 애니메이션
+
+---
+
+## **🎯 PWA 프로토타입 완성!**
+```
+████████████████████ 100% 완료! 🎉
+
+✅ Week 1: 기본 UI + 비상 버튼 + 연락처
+✅ Week 2: 위치 정보 기능
+✅ Week 3: 흔들기 + 은밀 모드
+✅ Week 4: 히스토리 + 재알림 + 저장

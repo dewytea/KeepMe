@@ -49,12 +49,23 @@ export default function Home() {
   const [clickCount, setClickCount] = useState(0);
   const [lastClickTime, setLastClickTime] = useState(0);
   const [activationSource, setActivationSource] = useState<'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth'>('button');
+  const [autoResendActive, setAutoResendActive] = useState(false);
+  const [resendCount, setResendCount] = useState(0);
   
   const recognitionRef = useRef<any>(null);
   const countdownActiveRef = useRef(false);
   const activationSourceRef = useRef<'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth'>('button');
   const emergencyTimeoutsRef = useRef<NodeJS.Timeout[]>([]);
   const isEmergencyActiveRef = useRef(false);
+  const resendIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastAlertDataRef = useRef<{
+    latitude?: string;
+    longitude?: string;
+    locationName?: string;
+    contactIds: string[];
+    contactNames: string[];
+    isStealth: boolean;
+  } | null>(null);
   const { toast } = useToast();
 
   const { data: contacts } = useQuery<EmergencyContact[]>({
@@ -318,6 +329,80 @@ export default function Home() {
     } catch (error) {
       console.error('Failed to play vibration:', error);
     }
+  };
+
+  const stopAutoResend = () => {
+    if (resendIntervalRef.current) {
+      clearInterval(resendIntervalRef.current);
+      resendIntervalRef.current = null;
+    }
+    setAutoResendActive(false);
+    setResendCount(0);
+    lastAlertDataRef.current = null;
+  };
+
+  const sendResendAlert = async () => {
+    if (!lastAlertDataRef.current) return;
+
+    const { latitude, longitude, locationName, contactIds, contactNames, isStealth } = lastAlertDataRef.current;
+
+    try {
+      await createAlertMutation.mutateAsync({
+        latitude,
+        longitude,
+        locationName,
+        alertType: 'resend',
+        isStealth,
+        contactIds,
+      });
+
+      const newCount = resendCount + 1;
+      setResendCount(newCount);
+
+      if (!isStealth) {
+        toast({
+          title: `재알림 #${newCount} 전송됨 / Resend #${newCount} Sent`,
+          description: `${contactIds.length}명에게 재알림이 전송되었습니다 / Resent to ${contactIds.length} contacts`,
+          variant: "default",
+        });
+      }
+
+      if (newCount >= 10) {
+        stopAutoResend();
+        toast({
+          title: "자동 재알림 완료 / Auto-Resend Complete",
+          description: "최대 재알림 횟수(10회)에 도달했습니다 / Maximum resend limit (10) reached",
+          variant: "default",
+        });
+      }
+    } catch (error) {
+      console.error('Failed to send resend alert:', error);
+      stopAutoResend();
+      toast({
+        title: "재알림 실패 / Resend Failed",
+        description: "재알림 전송에 실패했습니다 / Failed to send resend alert",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const startAutoResend = () => {
+    if (!lastAlertDataRef.current) return;
+
+    setAutoResendActive(true);
+    setResendCount(0);
+
+    const RESEND_INTERVAL = 3 * 60 * 1000;
+    
+    resendIntervalRef.current = setInterval(() => {
+      sendResendAlert();
+    }, RESEND_INTERVAL);
+
+    toast({
+      title: "자동 재알림 활성화 / Auto-Resend Activated",
+      description: "3분마다 자동으로 재알림이 전송됩니다 / Auto-resend every 3 minutes (max 10 times)",
+      variant: "default",
+    });
   };
 
   const finalizeEmergency = () => {
