@@ -8,9 +8,12 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Shield, Phone, MapPin, Volume2, VolumeX, Loader2, CheckCircle2, Mic, AlertTriangle, UserPlus, X, Trash2, Save } from "lucide-react";
+import { Shield, Phone, MapPin, Volume2, VolumeX, Loader2, CheckCircle2, Mic, AlertTriangle, UserPlus, X, Trash2, Save, RotateCw, Bell, BellOff, Clock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 declare global {
   interface Window {
@@ -51,6 +54,10 @@ export default function Home() {
   const [activationSource, setActivationSource] = useState<'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth'>('button');
   const [autoResendActive, setAutoResendActive] = useState(false);
   const [resendCount, setResendCount] = useState(0);
+  const [showAutoResendModal, setShowAutoResendModal] = useState(false);
+  const [autoResendInterval, setAutoResendInterval] = useState<5 | 10 | 15>(10);
+  const [autoResendMaxCount, setAutoResendMaxCount] = useState<3 | 4>(3);
+  const [nextResendTime, setNextResendTime] = useState<number | null>(null);
   
   const recognitionRef = useRef<any>(null);
   const countdownActiveRef = useRef(false);
@@ -58,6 +65,7 @@ export default function Home() {
   const emergencyTimeoutsRef = useRef<NodeJS.Timeout[]>([]);
   const isEmergencyActiveRef = useRef(false);
   const resendIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const warningTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastAlertDataRef = useRef<{
     latitude?: string;
     longitude?: string;
@@ -332,19 +340,34 @@ export default function Home() {
   };
 
   const stopAutoResend = () => {
+    const wasStealth = lastAlertDataRef.current?.isStealth;
+    
     if (resendIntervalRef.current) {
       clearInterval(resendIntervalRef.current);
       resendIntervalRef.current = null;
     }
+    if (warningTimeoutRef.current) {
+      clearTimeout(warningTimeoutRef.current);
+      warningTimeoutRef.current = null;
+    }
     setAutoResendActive(false);
     setResendCount(0);
+    setNextResendTime(null);
     lastAlertDataRef.current = null;
+    
+    if (!wasStealth) {
+      toast({
+        title: "자동 재알림 중지됨 / Auto-Resend Stopped",
+        description: "자동 재알림이 중지되었습니다 / Auto-resend has been stopped",
+        variant: "default",
+      });
+    }
   };
 
-  const sendResendAlert = async () => {
+  const sendResendAlert = async (isManual: boolean = false) => {
     if (!lastAlertDataRef.current) return;
 
-    const { latitude, longitude, locationName, contactIds, contactNames, isStealth } = lastAlertDataRef.current;
+    const { latitude, longitude, locationName, contactIds, isStealth } = lastAlertDataRef.current;
 
     try {
       await createAlertMutation.mutateAsync({
@@ -361,48 +384,102 @@ export default function Home() {
 
       if (!isStealth) {
         toast({
-          title: `재알림 #${newCount} 전송됨 / Resend #${newCount} Sent`,
+          title: isManual ? "수동 재알림 전송됨 / Manual Resend Sent" : `자동 재알림 #${newCount} 전송됨 / Auto-Resend #${newCount} Sent`,
           description: `${contactIds.length}명에게 재알림이 전송되었습니다 / Resent to ${contactIds.length} contacts`,
           variant: "default",
         });
       }
 
-      if (newCount >= 10) {
+      if (!isManual && newCount >= autoResendMaxCount) {
+        const wasStealth = isStealth;
         stopAutoResend();
-        toast({
-          title: "자동 재알림 완료 / Auto-Resend Complete",
-          description: "최대 재알림 횟수(10회)에 도달했습니다 / Maximum resend limit (10) reached",
-          variant: "default",
-        });
+        if (!wasStealth) {
+          toast({
+            title: "자동 재알림 완료 / Auto-Resend Complete",
+            description: `최대 재알림 횟수(${autoResendMaxCount}회)에 도달했습니다 / Maximum resend limit (${autoResendMaxCount}) reached`,
+            variant: "default",
+          });
+        }
+      } else if (!isManual && autoResendActive) {
+        const nextTime = Date.now() + (autoResendInterval * 60 * 1000);
+        setNextResendTime(nextTime);
+        scheduleResendWarning(autoResendInterval * 60 * 1000);
+      } else if (isManual && autoResendActive) {
+        const nextTime = Date.now() + (autoResendInterval * 60 * 1000);
+        setNextResendTime(nextTime);
+        scheduleResendWarning(autoResendInterval * 60 * 1000);
       }
     } catch (error) {
       console.error('Failed to send resend alert:', error);
-      stopAutoResend();
-      toast({
-        title: "재알림 실패 / Resend Failed",
-        description: "재알림 전송에 실패했습니다 / Failed to send resend alert",
-        variant: "destructive",
-      });
+      const wasStealth = isStealth;
+      if (!isManual) {
+        stopAutoResend();
+      }
+      if (!wasStealth) {
+        toast({
+          title: "재알림 실패 / Resend Failed",
+          description: "재알림 전송에 실패했습니다 / Failed to send resend alert",
+          variant: "destructive",
+        });
+      }
     }
+  };
+
+  const scheduleResendWarning = (intervalMs: number) => {
+    if (warningTimeoutRef.current) {
+      clearTimeout(warningTimeoutRef.current);
+    }
+    
+    const WARNING_DELAY = intervalMs - 15000;
+    
+    warningTimeoutRef.current = setTimeout(() => {
+      if (!autoResendActive || !lastAlertDataRef.current) return;
+      
+      const isStealth = lastAlertDataRef.current.isStealth;
+      
+      if (!isStealth) {
+        toast({
+          title: "재알림 예정 / Resend Scheduled",
+          description: "15초 후 자동 재알림이 전송됩니다 / Auto-resend in 15 seconds",
+          variant: "default",
+          duration: 15000,
+        });
+      }
+      
+      warningTimeoutRef.current = null;
+    }, WARNING_DELAY);
   };
 
   const startAutoResend = () => {
     if (!lastAlertDataRef.current) return;
 
+    const isStealth = lastAlertDataRef.current.isStealth;
+
     setAutoResendActive(true);
     setResendCount(0);
+    setShowAutoResendModal(false);
 
-    const RESEND_INTERVAL = 3 * 60 * 1000;
+    const intervalMs = autoResendInterval * 60 * 1000;
+    const firstResendTime = Date.now() + intervalMs;
+    setNextResendTime(firstResendTime);
+    
+    scheduleResendWarning(intervalMs);
     
     resendIntervalRef.current = setInterval(() => {
-      sendResendAlert();
-    }, RESEND_INTERVAL);
+      sendResendAlert(false);
+    }, intervalMs);
 
-    toast({
-      title: "자동 재알림 활성화 / Auto-Resend Activated",
-      description: "3분마다 자동으로 재알림이 전송됩니다 / Auto-resend every 3 minutes (max 10 times)",
-      variant: "default",
-    });
+    if (!isStealth) {
+      toast({
+        title: "자동 재알림 활성화 / Auto-Resend Activated",
+        description: `${autoResendInterval}분마다 자동으로 재알림이 전송됩니다 (최대 ${autoResendMaxCount}회) / Auto-resend every ${autoResendInterval} min (max ${autoResendMaxCount} times)`,
+        variant: "default",
+      });
+    }
+  };
+
+  const handleManualResend = () => {
+    sendResendAlert(true);
   };
 
   const finalizeEmergency = () => {
@@ -431,19 +508,23 @@ export default function Home() {
 
   const cancelCountdown = () => {
     finalizeEmergency();
-    toast({
-      title: isStealthMode ? "취소됨 / Cancelled" : "긴급 알림 취소됨 / Emergency Cancelled",
-      description: "긴급 연락이 취소되었습니다 / Emergency alert has been cancelled",
-    });
+    if (!isStealthMode) {
+      toast({
+        title: "긴급 알림 취소됨 / Emergency Cancelled",
+        description: "긴급 연락이 취소되었습니다 / Emergency alert has been cancelled",
+      });
+    }
   };
 
   const cancelEmergency = () => {
     finalizeEmergency();
-    toast({
-      title: "비상 신호 취소됨 / Emergency Cancelled",
-      description: "비상 연락이 취소되었습니다 / Emergency alert has been cancelled",
-      variant: "default",
-    });
+    if (!isStealthMode) {
+      toast({
+        title: "비상 신호 취소됨 / Emergency Cancelled",
+        description: "비상 연락이 취소되었습니다 / Emergency alert has been cancelled",
+        variant: "default",
+      });
+    }
   };
 
   const triggerEmergency = async (source: 'button' | 'voice' | 'shake' | 'rapidClick' | 'stealth' = 'button') => {
@@ -519,16 +600,20 @@ export default function Home() {
             description: `등록된 ${contactIds.length}명의 연락처에 긴급 알림이 전송되었습니다 / Alert sent to ${contactIds.length} emergency contacts`,
             variant: "default",
           });
-        } else {
-          toast({
-            title: "알림 전송됨 / Sent",
-            description: `${contactIds.length}명에게 조용히 전송 / Sent silently to ${contactIds.length} contacts`,
-            variant: "default",
-          });
         }
+
+        lastAlertDataRef.current = {
+          latitude: location?.latitude.toString(),
+          longitude: location?.longitude.toString(),
+          locationName: location ? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}` : undefined,
+          contactIds,
+          contactNames,
+          isStealth: isSilent,
+        };
         
         const timeout3 = setTimeout(() => {
           finalizeEmergency();
+          setShowAutoResendModal(true);
         }, 3000);
         emergencyTimeoutsRef.current.push(timeout3);
       } catch (error) {
@@ -1166,6 +1251,152 @@ export default function Home() {
           </div>
         </div>
       </main>
+
+      <Dialog open={showAutoResendModal} onOpenChange={setShowAutoResendModal}>
+        <DialogContent className="sm:max-w-[500px]" data-testid="dialog-auto-resend">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-2xl">
+              <RotateCw className="h-6 w-6 text-[#667eea]" />
+              자동 재알림 설정 / Auto-Resend Setup
+            </DialogTitle>
+            <DialogDescription className="pt-2 text-base">
+              비상 연락이 전송되었습니다. 자동으로 재알림을 보내시겠습니까?
+              <br />
+              Emergency alert sent. Would you like to enable automatic resend?
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-6 py-4">
+            <div className="space-y-3">
+              <Label className="text-base font-semibold">재알림 간격 / Resend Interval</Label>
+              <RadioGroup
+                value={autoResendInterval.toString()}
+                onValueChange={(value) => setAutoResendInterval(parseInt(value) as 5 | 10 | 15)}
+                className="space-y-2"
+              >
+                <div className="flex items-center space-x-3 rounded-lg border p-3 hover:bg-gray-50">
+                  <RadioGroupItem value="5" id="interval-5" />
+                  <Label htmlFor="interval-5" className="flex-1 cursor-pointer font-normal">
+                    5분마다 / Every 5 minutes
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-3 rounded-lg border p-3 hover:bg-gray-50">
+                  <RadioGroupItem value="10" id="interval-10" />
+                  <Label htmlFor="interval-10" className="flex-1 cursor-pointer font-normal">
+                    10분마다 / Every 10 minutes (권장 / Recommended)
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-3 rounded-lg border p-3 hover:bg-gray-50">
+                  <RadioGroupItem value="15" id="interval-15" />
+                  <Label htmlFor="interval-15" className="flex-1 cursor-pointer font-normal">
+                    15분마다 / Every 15 minutes
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            <div className="space-y-3">
+              <Label className="text-base font-semibold">최대 재알림 횟수 / Maximum Resends</Label>
+              <RadioGroup
+                value={autoResendMaxCount.toString()}
+                onValueChange={(value) => setAutoResendMaxCount(parseInt(value) as 3 | 4)}
+                className="space-y-2"
+              >
+                <div className="flex items-center space-x-3 rounded-lg border p-3 hover:bg-gray-50">
+                  <RadioGroupItem value="3" id="count-3" />
+                  <Label htmlFor="count-3" className="flex-1 cursor-pointer font-normal">
+                    최대 3회 / Up to 3 times (권장 / Recommended)
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-3 rounded-lg border p-3 hover:bg-gray-50">
+                  <RadioGroupItem value="4" id="count-4" />
+                  <Label htmlFor="count-4" className="flex-1 cursor-pointer font-normal">
+                    최대 4회 / Up to 4 times
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            <div className="rounded-lg bg-yellow-50 p-4 text-sm text-yellow-800">
+              <p className="font-semibold">⚠️ 주의 / Note:</p>
+              <p className="mt-1">
+                재알림 발송 15초 전에 알림을 받게 됩니다. 원하지 않으면 취소하실 수 있습니다.
+                <br />
+                You will be notified 15 seconds before each resend. You can cancel anytime.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter className="flex-col gap-2 sm:flex-row">
+            <Button
+              variant="outline"
+              onClick={() => setShowAutoResendModal(false)}
+              className="w-full sm:w-auto"
+              data-testid="button-auto-resend-later"
+            >
+              나중에 / Later
+            </Button>
+            <Button
+              onClick={startAutoResend}
+              className="w-full bg-gradient-to-r from-[#84fab0] to-[#8fd3f4] hover:opacity-90 sm:w-auto"
+              data-testid="button-auto-resend-activate"
+            >
+              <Bell className="mr-2 h-4 w-4" />
+              자동 재알림 활성화 / Activate Auto-Resend
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {autoResendActive && (
+        <div className="fixed left-0 right-0 top-0 z-50 mx-auto max-w-md p-4" data-testid="banner-auto-resend">
+          <div className="animate-slide-down rounded-2xl bg-gradient-to-r from-[#84fab0] to-[#8fd3f4] p-4 shadow-lg">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="animate-spin-slow">
+                  <RotateCw className="h-8 w-8 text-white" />
+                </div>
+                <div className="flex-1 text-white">
+                  <p className="font-bold">자동 재알림 활성화 / Auto-Resend Active</p>
+                  <p className="mt-1 text-sm opacity-90">
+                    재알림 {resendCount}/{autoResendMaxCount}회 전송됨 / {resendCount}/{autoResendMaxCount} resends sent
+                  </p>
+                  {nextResendTime && (
+                    <p className="mt-1 flex items-center gap-1 text-sm opacity-90">
+                      <Clock className="h-3 w-3" />
+                      다음: {new Date(nextResendTime).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} / Next: {new Date(nextResendTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={stopAutoResend}
+                  className="whitespace-nowrap"
+                  data-testid="button-stop-auto-resend"
+                >
+                  <BellOff className="mr-1 h-3 w-3" />
+                  중지 / Stop
+                </Button>
+                {lastAlertDataRef.current && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleManualResend}
+                    className="whitespace-nowrap bg-white/20 text-white hover:bg-white/30"
+                    data-testid="button-manual-resend"
+                  >
+                    <Bell className="mr-1 h-3 w-3" />
+                    지금 발송 / Send Now
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <footer className="fixed bottom-0 left-0 right-0 bg-white/95 py-5 text-center text-gray-600 shadow-[0_-2px_10px_rgba(0,0,0,0.1)]">
         <p>© 2025 KeepMe - Always Keeping You Safe</p>
