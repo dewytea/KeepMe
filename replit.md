@@ -1,7 +1,10 @@
 # KeepMe - Emergency Safety App
 
 ## Overview
-KeepMe is a bilingual (Korean/English) emergency safety application designed to protect users in critical situations. The app provides voice activation, real-time location sharing, and a stealth mode for discreet emergency alerts. Its core purpose is to offer a reliable and accessible tool for personal safety with a focus on quick, intuitive emergency activation and contact management. The project aims to deliver a robust, mobile-first solution for critical situations, emphasizing user experience and accessibility.
+KeepMe is a bilingual (Korean/English) emergency safety application designed to protect users in critical situations. The app provides voice activation, real-time location sharing, stealth mode for discreet emergency alerts, and automatic alert resending. Its core purpose is to offer a reliable and accessible tool for personal safety with a focus on quick, intuitive emergency activation and contact management. The project aims to deliver a robust, mobile-first solution for critical situations, emphasizing user experience and accessibility.
+
+## Recent Changes
+- **November 10, 2025**: Completed comprehensive auto-resend system with opt-in modal, configurable intervals (5/10/15 minutes) and max resends (3/4 times), pre-resend warning toasts with countdown cancellation, visual banner showing progress and controls, manual "Send Now" button, and full stealth mode support (visual-only: modal + banner, no toasts/sounds/vibrations).
 
 ## User Preferences
 I prefer simple language and clear explanations. I want iterative development with frequent, small updates. Ask before making major architectural changes or introducing new external dependencies. Do not make changes to the `shared/` folder without explicit instruction. Do not modify the core `client/src/lib/queryClient.ts` file.
