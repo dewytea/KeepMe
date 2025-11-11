@@ -1,6 +1,52 @@
-node_modules
-dist
+
+# 의존성
+node_modules/
+/.pnp
+.pnp.js
+
+# 테스트
+/coverage
+
+# 프로덕션 빌드
+/build
+/dist
+
+# 환경 변수
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# 로그
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# 에디터
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
 .DS_Store
-server/public
-vite.config.ts.*
-*.tar.gz
+Thumbs.db
+*.iml
+
+# Replit 전용
+.replit
+replit.nix
+.config/
+.cache/
+.upm/
+.breakpoints
+
+# 임시 파일
+*.tmp
+*.temp
+
+# React 관련
+.eslintcache
